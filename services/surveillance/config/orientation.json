@@ -1,0 +1,7 @@
+{
+  "version": "pending-validation-1",
+  "status": "pending_validation",
+  "approval_reference": null,
+  "source_urls": ["https://www.who.int/news-room/fact-sheets/detail/cholera", "https://www.who.int/news-room/fact-sheets/detail/dengue-and-severe-dengue"],
+  "questions": [], "levels": [], "rules": []
+}
