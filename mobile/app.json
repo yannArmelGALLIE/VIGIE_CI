@@ -1,0 +1,52 @@
+{
+  "expo": {
+    "name": "VIGIE CI",
+    "slug": "vigie-ci",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/vigie-favicon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "ci.vigie.asc"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#1A8540",
+        "foregroundImage": "./assets/vigie-adaptive-foreground.png",
+        "monochromeImage": "./assets/vigie-adaptive-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "ci.vigie.asc"
+    },
+    "web": {
+      "favicon": "./assets/vigie-favicon.png"
+    },
+    "plugins": [
+      "expo-secure-store",
+      "@react-native-community/datetimepicker",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#EEF7F0",
+          "image": "./assets/vigie-favicon.png",
+          "imageWidth": 120,
+          "resizeMode": "contain",
+          "dark": {
+            "backgroundColor": "#0C130E",
+            "image": "./assets/vigie-favicon.png"
+          }
+        }
+      ]
+    ],
+    "scheme": "vigieci"
+  }
+}
