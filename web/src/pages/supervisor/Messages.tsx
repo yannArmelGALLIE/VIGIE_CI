@@ -29,6 +29,18 @@ export function Messages() {
     }
   }
 
+  async function deleteMessage(m: PreventionMessage) {
+    const ok = window.confirm(`Supprimer le message « ${m.title} » ?
+Il ne sera plus affiché aux ASC ni aux citoyens.`)
+    if (!ok) return
+    try {
+      await api.deleteMessage(m.id)
+      list.reload()
+    } catch (e) {
+      alert(errorMessage(e))
+    }
+  }
+
   return (
     <>
       <PageHeader
@@ -67,6 +79,7 @@ export function Messages() {
                   {m.status !== 'archived' && <button className="btn ghost small" onClick={() => setEditing(m)}>Modifier</button>}
                   {m.status === 'draft' && <button className="btn primary small" onClick={() => setMessageStatus(m, 'published')}>Publier</button>}
                   {m.status === 'published' && <button className="btn ghost small" onClick={() => setMessageStatus(m, 'archived')}>Archiver</button>}
+                  {m.status !== 'archived' && <button className="btn danger small" onClick={() => deleteMessage(m)}>Supprimer</button>}
                 </div>
               </article>
             ))}

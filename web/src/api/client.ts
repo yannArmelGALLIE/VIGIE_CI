@@ -145,6 +145,20 @@ export const api = {
   createMessage: (body: MessageInput) => surv<PreventionMessage>('/management/messages', { method: 'POST', body }),
   updateMessage: (id: string, body: MessageInput) =>
     surv<PreventionMessage>(`/management/messages/${id}`, { method: 'PATCH', body }),
+  /**
+   * Supprime un message. Le service 2 n'expose pas encore DELETE (405) : dans ce cas
+   * le message est archivé, ce qui le retire des écrans ASC et citoyen.
+   */
+  deleteMessage: async (id: string): Promise<'deleted' | 'archived'> => {
+    try {
+      await surv<unknown>(`/management/messages/${id}`, { method: 'DELETE' })
+      return 'deleted'
+    } catch (e) {
+      if (!(e instanceof ApiError) || e.status !== 405) throw e
+      await surv<PreventionMessage>(`/management/messages/${id}`, { method: 'PATCH', body: { status: 'archived' } })
+      return 'archived'
+    }
+  },
 }
 
 export function errorMessage(err: unknown): string {
