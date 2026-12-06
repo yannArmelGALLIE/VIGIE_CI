@@ -36,7 +36,6 @@ class VigilanceScreen extends ConsumerStatefulWidget {
 class _VigilanceScreenState extends ConsumerState<VigilanceScreen> {
   /// Heure d'affichage de la réponse : le contrat renvoie `created_at`, qui
   /// n'est pas encore lu par le client. Voir le README.
-  final DateTime _sentAt = DateTime.now();
 
   @override
   Widget build(BuildContext context) {
@@ -136,10 +135,6 @@ class _VigilanceScreenState extends ConsumerState<VigilanceScreen> {
                       palette: palette,
                       result: widget.result,
                     ),
-                    if (widget.professional) ...[
-                      const SizedBox(height: 18),
-                      _Receipt(result: widget.result, sentAt: _sentAt),
-                    ],
                   ],
                 ),
               ),
@@ -358,95 +353,3 @@ class _Advice extends StatelessWidget {
 }
 
 /// Reçu de transmission de l'agent : référence et heure d'envoi.
-class _Receipt extends StatelessWidget {
-  const _Receipt({required this.result, required this.sentAt});
-
-  final ReportResult result;
-  final DateTime sentAt;
-
-  @override
-  Widget build(BuildContext context) {
-    final at = sentAt.toLocal();
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: VigieColors.white,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: VigieShadows.chip,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'SIGNALEMENT TRANSMIS',
-              style: vigieText(
-                family: VigieFonts.app,
-                size: 11,
-                weight: FontWeight.w800,
-                color: VigieColors.slate,
-                letterSpacing: 0.5,
-              ),
-            ),
-            const SizedBox(height: 8),
-            _ReceiptLine(label: 'Référence', value: result.id),
-            _ReceiptLine(
-              label: 'Transmis le',
-              value:
-                  '${at.day}/${at.month}/${at.year} à '
-                  '${at.hour.toString().padLeft(2, '0')}h'
-                  '${at.minute.toString().padLeft(2, '0')}',
-              last: true,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ReceiptLine extends StatelessWidget {
-  const _ReceiptLine({
-    required this.label,
-    required this.value,
-    this.last = false,
-  });
-
-  final String label;
-  final String value;
-  final bool last;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(bottom: last ? 0 : 8),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 100,
-          child: Text(
-            label,
-            style: vigieText(
-              family: VigieFonts.app,
-              size: 13,
-              weight: FontWeight.w600,
-              color: VigieColors.slate,
-            ),
-          ),
-        ),
-        Expanded(
-          child: Text(
-            value,
-            style: vigieText(
-              family: VigieFonts.app,
-              size: 13.5,
-              weight: FontWeight.w700,
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
-}

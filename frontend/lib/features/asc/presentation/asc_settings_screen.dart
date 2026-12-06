@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
-import '../../../core/config/server_settings_card.dart';
 import '../../../core/i18n/language_picker.dart';
 import '../../../core/i18n/language_settings.dart';
 import '../../../core/design/stroke_icon.dart';
@@ -89,8 +88,6 @@ class AscSettingsScreen extends ConsumerWidget {
                   label: 'Règles d\'orientation',
                   onTap: () => AppRoutes.goAscRules(context),
                 ),
-                const SizedBox(height: 14),
-                const ServerSettingsCard(),
                 const SizedBox(height: 14),
                 AscCard(
                   child: Row(

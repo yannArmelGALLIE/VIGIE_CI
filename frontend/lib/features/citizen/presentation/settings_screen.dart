@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/config/server_settings_card.dart';
 import '../../../core/i18n/language_picker.dart';
 import '../../../core/i18n/language_settings.dart';
 import '../../../core/design/stroke_icon.dart';
@@ -136,10 +135,6 @@ class SettingsScreen extends ConsumerWidget {
                       minHeight: 52,
                       onTap: () => AppRoutes.goRules(context),
                     ),
-                    const SizedBox(height: 18),
-                    const _SectionTitle('Service'),
-                    const SizedBox(height: 8),
-                    const ServerSettingsCard(),
                     const SizedBox(height: 22),
                     Center(
                       child: Column(

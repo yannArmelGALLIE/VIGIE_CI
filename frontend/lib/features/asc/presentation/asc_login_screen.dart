@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/config/server_settings_card.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
 import '../../../core/design/stroke_icon.dart';
@@ -189,8 +188,6 @@ class _AscLoginScreenState extends ConsumerState<AscLoginScreen> {
                 strong: 'Comptes fournis par votre encadrement',
                 text: ' : l\'application ne crée pas de compte.',
               ),
-              const SizedBox(height: 14),
-              const _EnvironmentNote(),
             ],
           ),
         ),
@@ -275,56 +272,5 @@ class _Field extends StatelessWidget {
         ),
       ),
     ],
-  );
-}
-
-
-/// Dit à quoi l'écran de connexion est branché.
-///
-/// Sans cela, un identifiant réel saisi en mode simulation est refusé par la
-/// simulation elle-même, et le message « identifiant ou mot de passe
-/// incorrect » laisse croire à une erreur de frappe.
-class _EnvironmentNote extends StatelessWidget {
-  const _EnvironmentNote();
-
-  void _open(BuildContext context) => showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: VigieColors.surface,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-    ),
-    builder: (context) => Padding(
-      padding: EdgeInsets.fromLTRB(
-        16,
-        16,
-        16,
-        16 + MediaQuery.viewInsetsOf(context).bottom,
-      ),
-      child: const SingleChildScrollView(child: ServerSettingsCard()),
-    ),
-  );
-
-  @override
-  Widget build(BuildContext context) => Center(
-    child: Semantics(
-      button: true,
-      child: GestureDetector(
-        onTap: () => _open(context),
-        behavior: HitTestBehavior.opaque,
-        child: Padding(
-          padding: const EdgeInsets.all(10),
-          child: Text(
-            'Mode de connexion',
-            style: vigieText(
-              family: VigieFonts.app,
-              size: 12.5,
-              weight: FontWeight.w600,
-              color: VigieColors.slateMuted,
-            ),
-          ),
-        ),
-      ),
-    ),
   );
 }
