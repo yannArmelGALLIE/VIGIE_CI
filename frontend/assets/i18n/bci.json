@@ -1,0 +1,21 @@
+{
+  "nav.home": "",
+  "nav.reports": "",
+  "nav.map": "",
+  "nav.profile": "",
+  "nav.prevention": "",
+  "action.report": "",
+  "action.continue": "",
+  "action.back": "",
+  "action.retry": "",
+  "action.listen": "",
+  "action.stop": "",
+  "prevention.title": "",
+  "prevention.empty": "",
+  "prevention.priority": "",
+  "language.title": "",
+  "language.comingSoon": "",
+  "language.partial": "",
+  "error.network": "",
+  "error.unavailable": ""
+}

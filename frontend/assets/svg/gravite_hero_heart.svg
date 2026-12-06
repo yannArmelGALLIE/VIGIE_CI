@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="150" height="150" viewBox="0 0 150 150" fill="none">
+<defs><linearGradient id="gHeart" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF8A7A"/><stop offset="1" stop-color="#E5484D"/></linearGradient></defs>
+<path d="M76 108 C54 92 44 80 44 66 C44 56 52 48 62 48 C68 48 73 51 76 56 C79 51 84 48 90 48 C100 48 108 56 108 66 C108 80 98 92 76 108Z" fill="url(#gHeart)"/>
+<path d="M50 74 H64 L69 64 L76 86 L82 70 L86 76 H102" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
