@@ -5,7 +5,7 @@ import { api } from '../../api/client'
 import type { VigilanceLevel } from '../../api/types'
 import { useAuth } from '../../auth/AuthContext'
 import { Badge, Empty, LoadError, Loading, PageHeader, Pagination } from '../../components/ui'
-import { LIVE_MS, useAsync, useReferentials } from '../../lib/hooks'
+import { LIVE_MS, useAsync, useReferentials, useSeverityLabels } from '../../lib/hooks'
 import { daysAgo, fmtDate, fmtDateTime, SEX_LABELS, SOURCE_LABELS, VIGILANCE_LABELS } from '../../lib/labels'
 import { FilterBar, type Filters } from './Dashboard'
 
@@ -14,6 +14,7 @@ export const VIGILANCE_TONE = { low: 'ok', moderate: 'warn', high: 'danger' } as
 export function Reports() {
   const { user } = useAuth()
   const refs = useReferentials({ districtId: user?.district_id })
+  const severityLabel = useSeverityLabels()
   const [filters, setFilters] = useState<Filters>({ locality_id: '', syndrome_id: '', start_date: daysAgo(29), end_date: daysAgo(0) })
   const [vigilance, setVigilance] = useState<VigilanceLevel | ''>('')
   const [source, setSource] = useState('')
@@ -30,7 +31,7 @@ export function Reports() {
     setExporting(true)
     try {
       const rows = await fetchAllReports({ ...filters, vigilance_level: vigilance || undefined, source: source || undefined })
-      download(`signalements_${filters.start_date}_${filters.end_date}.csv`, reportsCsv(rows, { locality: refs.localityName, syndrome: refs.syndromeName }))
+      download(`signalements_${filters.start_date}_${filters.end_date}.csv`, reportsCsv(rows, { locality: refs.localityName, syndrome: refs.syndromeName, severity: severityLabel }))
     } catch {
       window.alert('Export impossible : service Surveillance injoignable.')
     } finally {
@@ -65,7 +66,7 @@ export function Reports() {
           <p className="muted">{list.data.total} signalement(s)</p>
           <table className="table">
             <thead>
-              <tr><th>Reçu le</th><th>Localité</th><th>Syndrome</th><th>Début</th><th>Âge</th><th>Sexe</th><th>Foyer</th><th>Vigilance</th><th>Source</th></tr>
+              <tr><th>Reçu le</th><th>Localité</th><th>Syndrome</th><th>Début</th><th>Âge</th><th>Sexe</th><th>Foyer</th><th>Signes de gravité</th><th>Vigilance</th><th>Source</th></tr>
             </thead>
             <tbody>
               {list.data.items.map((r) => (
@@ -77,6 +78,7 @@ export function Reports() {
                   <td>{r.age_group}</td>
                   <td>{SEX_LABELS[r.sex] ?? r.sex}</td>
                   <td>{r.household_count}</td>
+                  <td><SeverityAnswers answers={r.severity_answers} label={severityLabel} /></td>
                   <td><Badge tone={VIGILANCE_TONE[r.vigilance_level]}>{VIGILANCE_LABELS[r.vigilance_level]}</Badge></td>
                   <td>{SOURCE_LABELS[r.source] ?? r.source}</td>
                 </tr>
@@ -87,5 +89,22 @@ export function Reports() {
         </>
       )}
     </>
+  )
+}
+
+/** Réponses aux questions de gravité, avec leur libellé (clé brute si le libellé est inconnu). */
+function SeverityAnswers({ answers, label }: { answers: Record<string, boolean> | null | undefined; label: (key: string) => string }) {
+  const entries = Object.entries(answers ?? {})
+  if (entries.length === 0) return <span className="muted">—</span>
+  const yes = entries.filter(([, v]) => v).length
+  return (
+    <details className="severity">
+      <summary>{yes === 0 ? 'Aucun signe' : `${yes} signe(s) sur ${entries.length}`}</summary>
+      <ul>
+        {entries.map(([k, v]) => (
+          <li key={k} className={v ? 'yes' : undefined}>{label(k)} : <strong>{v ? 'Oui' : 'Non'}</strong></li>
+        ))}
+      </ul>
+    </details>
   )
 }

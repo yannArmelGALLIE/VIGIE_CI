@@ -89,6 +89,19 @@ export interface Report {
   created_at: string
 }
 
+/** Question de gravité publiée par GET /orientation/rules (champs utilisés ici). */
+export interface OrientationQuestion {
+  key: string
+  label: string
+  syndrome_codes?: string[]
+}
+
+export interface OrientationRules {
+  version: string
+  questions: OrientationQuestion[]
+  disclaimer?: string
+}
+
 export interface DashboardSummary {
   total_reports: number
   total_symptomatic_people_reported: number

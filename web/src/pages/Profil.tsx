@@ -27,7 +27,7 @@ import { useAuth } from '../auth/AuthContext'
 import { Gauge } from '../components/Charts'
 import { LoadError } from '../components/ui'
 import { LIVE_MS, useAsync, useReferentials } from '../lib/hooks'
-import { ALERT_STATUS_LABELS, ROLE_LABELS, daysAgo, fmtDate } from '../lib/labels'
+import { ALERT_STATUS_LABELS, ROLE_LABELS, daysAgo, fmtDate, fmtPeriod } from '../lib/labels'
 import { ThemeSwitch } from '../components/ThemeToggle'
 
 const LINKS: Record<'supervisor' | 'admin', { to: string; label: string; hint: string; icon: LucideIcon }[]> = {
@@ -225,7 +225,7 @@ function SupervisorStats({ user, localitiesCount }: { user: CurrentUser; localit
             items={[
               { icon: Trophy, title: top ? `${top.name} en tête` : 'Aucun signalement', text: top ? `${top.reports_count} signalements sur 30 jours` : 'Sur les 30 derniers jours' },
               { icon: BellRing, title: `${count('pending')} alerte(s) à examiner`, text: 'En attente de votre décision' },
-              { icon: Clock, title: 'Dernière détection', text: list[0] ? `${list[0].locality.name} · ${fmtDate(list[0].detected_at)}` : 'Aucune alerte' },
+              { icon: Clock, title: 'Dernière détection', text: list[0] ? `${list[0].locality.name} · foyer ${fmtPeriod(list[0].metrics.recent_start_date, list[0].metrics.recent_end_date)}` : 'Aucune alerte' },
               { icon: MapPin, title: 'Votre district', text: `${localitiesCount} localités surveillées` },
             ]}
           />
@@ -249,7 +249,7 @@ function SupervisorStats({ user, localitiesCount }: { user: CurrentUser; localit
             <Link key={a.id} to={`/supervision/alertes/${a.id}`} className="watch-item">
               <span className={`watch-icon ${a.status === 'validated' ? 'validated' : 'pending'}`}>{a.syndrome.name.slice(0, 2).toUpperCase()}</span>
               <div><strong>{a.locality.name}</strong><small>{a.syndrome.name} · {ALERT_STATUS_LABELS[a.status]}</small></div>
-              <div className="watch-ratio">{a.metrics.recent_count}<small className="muted">{fmtDate(a.detected_at)}</small></div>
+              <div className="watch-ratio">{a.metrics.recent_count}<small className="muted">{fmtPeriod(a.metrics.recent_start_date, a.metrics.recent_end_date)}</small></div>
             </Link>
           ))}
           {alerts.data && shown.length === 0 && <div className="empty">Aucune alerte dans cette catégorie.</div>}

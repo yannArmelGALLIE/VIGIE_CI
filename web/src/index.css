@@ -211,6 +211,8 @@ textarea { resize: vertical; }
 .tabs { display: inline-flex; gap: 0.25rem; padding: 0.3rem; border-radius: 999px; background: var(--surface); margin-bottom: 1rem; flex-wrap: wrap; }
 .tabs button { font: inherit; background: none; border: 0; padding: 0.4rem 0.95rem; cursor: pointer; color: var(--muted); border-radius: 999px; font-weight: 600; }
 .tabs button.active { color: var(--on-inverse); background: var(--inverse); }
+.tabs .tab-count { display: inline-block; margin-left: 0.4rem; min-width: 1.4rem; padding: 0 0.4rem; border-radius: 999px; background: var(--surface-2); color: var(--muted); font-size: 0.78rem; text-align: center; }
+.tabs button.active .tab-count { background: rgba(255, 255, 255, 0.2); color: inherit; }
 
 /* ----- Graphiques ----- */
 .chart { width: 100%; height: auto; display: block; }
@@ -614,3 +616,7 @@ html:not([data-theme='light']) .leaflet-map .leaflet-tile-pane { filter: invert(
 .card.message .msg-body p { margin: 0; overflow-wrap: anywhere; }
 .card.message .msg-body:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 6px; }
 .card.message > .muted, .card.message .row-actions { flex-shrink: 0; margin: 0; }
+/* Signes de gravité d'un signalement (liste des signalements). */
+.severity summary { cursor: pointer; white-space: nowrap; }
+.severity ul { margin: 0.4rem 0 0; padding-left: 1rem; min-width: 240px; font-size: 0.85rem; }
+.severity li.yes strong { color: var(--danger); }

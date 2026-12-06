@@ -4,7 +4,7 @@ import { api, errorMessage } from '../../api/client'
 import type { Alert, AlertStatus } from '../../api/types'
 import { Badge, Field, LoadError, Loading, Notice, PageHeader } from '../../components/ui'
 import { LIVE_MS, useAsync } from '../../lib/hooks'
-import { ALERT_STATUS_LABELS, fmtDate, fmtDateTime } from '../../lib/labels'
+import { ALERT_STATUS_LABELS, fmtDate, fmtDateTime, fmtPeriod } from '../../lib/labels'
 import { STATUS_TONE } from './Alerts'
 
 // Transitions autorisées (API_CONTRACT.md §7).
@@ -33,7 +33,7 @@ export function AlertDetail() {
         <>
           <PageHeader
             title={`${alert.data.syndrome.name} — ${alert.data.locality.name}`}
-            subtitle={<>Détectée le {fmtDateTime(alert.data.detected_at)} · <Badge tone={STATUS_TONE[alert.data.status]}>{ALERT_STATUS_LABELS[alert.data.status]}</Badge></>}
+            subtitle={<>Foyer observé <strong>{fmtPeriod(alert.data.metrics.recent_start_date, alert.data.metrics.recent_end_date)}</strong> · <span className="muted">détectée le {fmtDateTime(alert.data.detected_at)}</span> · <Badge tone={STATUS_TONE[alert.data.status]}>{ALERT_STATUS_LABELS[alert.data.status]}</Badge></>}
           />
           <Justification alert={alert.data} />
           <Decision alert={alert.data} onDone={() => { alert.reload(); history.reload() }} />

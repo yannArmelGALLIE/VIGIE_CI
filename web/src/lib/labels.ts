@@ -41,6 +41,18 @@ export function fmtDate(value: string | null | undefined) {
 }
 
 /** Timestamp ISO → « 05/12/2026 10:30 UTC ». */
+const dayMonthFmt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+const dayMonthYearFmt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+
+/** Deux dates `YYYY-MM-DD` → « du 28 novembre au 4 décembre » (année ajoutée si elles diffèrent). */
+export function fmtPeriod(start: string | null | undefined, end: string | null | undefined) {
+  if (!start || !end) return '—'
+  const a = new Date(`${start.slice(0, 10)}T00:00:00Z`)
+  const b = new Date(`${end.slice(0, 10)}T00:00:00Z`)
+  const f = a.getUTCFullYear() === b.getUTCFullYear() ? dayMonthFmt : dayMonthYearFmt
+  return `du ${f.format(a)} au ${f.format(b)}`
+}
+
 export function fmtDateTime(value: string | null | undefined) {
   if (!value) return '—'
   return `${dateTimeFmt.format(new Date(value))} UTC`

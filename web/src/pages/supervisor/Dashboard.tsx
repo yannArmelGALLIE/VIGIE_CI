@@ -8,7 +8,7 @@ import { ArrowUpRight, ChevronRight, Download, Printer, RefreshCw, Sparkles } fr
 import { download, fetchAllReports, reportsCsv } from '../../lib/export'
 import { LoadError, Loading } from '../../components/ui'
 import { LIVE_MS, useAsync, useReferentials } from '../../lib/hooks'
-import { ALERT_STATUS_LABELS, daysAgo } from '../../lib/labels'
+import { ALERT_STATUS_LABELS, daysAgo, fmtPeriod } from '../../lib/labels'
 
 // Carte Leaflet chargée à part : elle ne pèse pas sur le reste de l'application.
 const LocalityMap = lazy(() => import('../../components/LocalityMap').then((m) => ({ default: m.LocalityMap })))
@@ -241,6 +241,7 @@ function AlertTile({ alert }: { alert: Alert }) {
       <div>
         <strong>{alert.locality.name}</strong>
         <small>{alert.syndrome.name} · {ALERT_STATUS_LABELS[alert.status]}</small>
+        <small className="muted">{fmtPeriod(m.recent_start_date, m.recent_end_date)}</small>
       </div>
       <div className="watch-ratio">
         {m.recent_count}

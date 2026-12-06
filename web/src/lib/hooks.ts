@@ -100,3 +100,15 @@ export function useReferentials(opts: { districtId?: string | null; includeInact
     }
   }, [state])
 }
+
+/**
+ * Libellés des questions de gravité (clé → libellé), lus dans GET /orientation/rules.
+ * Une clé inconnue (ancien signalement, ex. demo_fictif) est rendue telle quelle.
+ */
+export function useSeverityLabels() {
+  const rules = useAsync(() => api.orientationRules(), [])
+  return useMemo(() => {
+    const labels = new Map((rules.data?.questions ?? []).map((q) => [q.key, q.label]))
+    return (key: string) => labels.get(key) ?? key
+  }, [rules.data])
+}

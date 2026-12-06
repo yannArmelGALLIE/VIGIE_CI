@@ -19,8 +19,7 @@ import type {
   SyndromeStat,
   TimeseriesPoint,
   User,
-  UserInput,
-} from './types'
+  UserInput, OrientationRules } from './types'
 
 // Services Auth et Surveillance déployés sur Render.
 // Surcharge possible dans web/.env : VITE_AUTH_API_URL, VITE_SURVEILLANCE_API_URL.
@@ -122,6 +121,7 @@ export const api = {
 
   // ----- Service Surveillance (8002) -----
   reports: (query: Query) => surv<Page<Report>>('/reports', { query }),
+  orientationRules: () => surv<OrientationRules>('/orientation/rules'),
   report: (id: string) => surv<Report>(`/reports/${id}`),
   // Tableau de bord (P-O3) : routes /dashboard du contrat ; si le service 2 ne les expose pas (404),
   // les agrégats sont calculés dans le navigateur à partir de GET /reports.

@@ -22,11 +22,20 @@ const cell = (v: unknown) => {
 }
 
 /** CSV au format français (séparateur « ; », BOM UTF-8 pour Excel). Aucune donnée identifiante. */
-export function reportsCsv(rows: Report[], names: { locality: (id: string) => string; syndrome: (id: string) => string }) {
-  const head = ['reçu_le', 'localité', 'syndrome', 'début_des_signes', 'tranche_âge', 'sexe', 'personnes_foyer', 'vigilance', 'source']
+/** « libellé : Oui | libellé : Non » ; une clé sans libellé connu est gardée telle quelle. */
+export function severityText(answers: Report['severity_answers'] | null | undefined, label: (key: string) => string = (k) => k) {
+  return Object.entries(answers ?? {}).map(([k, v]) => `${label(k)} : ${v ? 'Oui' : 'Non'}`).join(' | ')
+}
+
+export function reportsCsv(
+  rows: Report[],
+  names: { locality: (id: string) => string; syndrome: (id: string) => string; severity?: (key: string) => string },
+) {
+  const head = ['reçu_le', 'localité', 'syndrome', 'début_des_signes', 'tranche_âge', 'sexe', 'personnes_foyer', 'vigilance', 'source', 'signes_de_gravité']
   const lines = rows.map((r) => [
     r.created_at, names.locality(r.locality_id), names.syndrome(r.syndrome_id), r.onset_date, r.age_group,
     SEX_LABELS[r.sex] ?? r.sex, r.household_count, VIGILANCE_LABELS[r.vigilance_level], SOURCE_LABELS[r.source] ?? r.source,
+    severityText(r.severity_answers, names.severity),
   ].map(cell).join(';'))
   return `﻿${[head.join(';'), ...lines].join('\r\n')}`
 }
