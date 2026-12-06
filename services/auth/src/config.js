@@ -35,7 +35,7 @@ function resolvePath(p) {
 export const config = {
   appName: 'VIGIE CI — Service Auth',
   appEnv: env.APP_ENV ?? 'development',
-  port: int('AUTH_PORT', 8001),
+  port: int('PORT', int('AUTH_PORT', 8001)),
   databaseUrl: env.AUTH_DATABASE_URL ?? 'postgresql://vigie_auth:change-me@localhost:5432/vigie_ci',
 
   jwt: {
