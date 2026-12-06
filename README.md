@@ -148,3 +148,90 @@ cp .env.example .env
   * **Chef d'équipe :** `[Nom et Prénom]`
   * **Membre 2 :** `[Nom et Prénom]`
   * **Membre 3 :** `[Nom et Prénom]`
+
+---
+
+## 11. Organisation du dépôt — les branches
+
+Le projet est réparti en cinq branches, une par périmètre d'équipe. Chacune
+a sa racine propre : ne cherche pas le même contenu partout.
+
+### `main`
+
+Branche d'intégration. Contient le présent README et `services/surveillance`.
+Dernière entrée : la fusion de `feature/backend-2`.
+
+C'est ici que converge le travail validé. Elle ne contient pas encore
+l'application mobile ni les interfaces web.
+
+### `feature/backend-2` — service Surveillance
+
+```
+services/surveillance
+```
+
+Le service qui écrit en base : signalements, règles d'orientation, messages
+de prévention, alertes et tableau de bord. Déployé sur
+`https://vigie-ci-1.onrender.com`, en mode démonstration fictive
+(`DEMO-FICTIVE-2`).
+
+Points d'entrée utiles : `GET /health`, `GET /docs`, `GET /openapi.json`.
+
+### `feat/auth-asc-admin-sup` — service Auth et interfaces web
+
+```
+services/   web/   mobile/   + les contrats et le guide technique
+```
+
+Le service d'authentification et les référentiels publics — syndromes,
+localités, districts — déployés sur `https://vigie-ci.onrender.com`. Ainsi
+que les interfaces superviseur et administrateur.
+
+C'est aussi la branche qui porte la documentation de référence :
+`API_CONTRACT.md`, `AUTH_CONTRACT.md`, `DATABASE_SCHEMA.md`,
+`openapi_surveillance.json` et le guide technique.
+
+### `deploy/cloud` — déploiement
+
+Reprend le contenu de la précédente en y ajoutant la configuration de mise
+en ligne : `vercel.json`, variables d'environnement d'exemple. C'est de là
+que part l'interface superviseur, hébergée sur
+`https://vigie-ci.vercel.app`.
+
+### `mobile_vigie_ci` — application mobile Flutter
+
+```
+frontend/
+```
+
+L'application du citoyen et de l'agent de santé communautaire. Android, iOS
+et web installable en PWA.
+
+Deux espaces strictement étanches : aucune URL de l'un n'est servie pendant
+une session de l'autre, et des tests le vérifient dans les deux sens.
+
+- **Citoyen**, sans compte et anonyme : choix de la localité, signalement en
+  deux étapes, écran de vigilance, carte sanitaire, conseils de prévention,
+  assistant anti-rumeurs qui ne répond qu'à partir des messages publiés.
+- **Agent**, sur compte : connexion, accueil avec l'activité réelle de sa
+  zone, signalement professionnel, liste et fiche des signalements, carte,
+  prévention, profil et réglages.
+
+Principes tenus de bout en bout : le serveur décide seul du niveau de
+vigilance, aucune donnée absente n'est remplacée par une valeur inventée, et
+un signalement n'est annoncé comme transmis qu'après confirmation du
+serveur. Mode hors ligne pour l'agent : file persistante, reprise
+automatique, clé d'idempotence.
+
+96 tests, `flutter analyze` sans avertissement.
+
+### Services en ligne
+
+| Service | Adresse | Branche |
+|---|---|---|
+| Auth — connexion et référentiels | `https://vigie-ci.onrender.com/api/v1` | `feat/auth-asc-admin-sup` |
+| Surveillance — écriture en base | `https://vigie-ci-1.onrender.com/api/v1` | `feature/backend-2` |
+| Interface superviseur | `https://vigie-ci.vercel.app` | `deploy/cloud` |
+
+Ces deux adresses sont les valeurs par défaut de l'application mobile :
+aucune configuration n'est nécessaire au lancement.
