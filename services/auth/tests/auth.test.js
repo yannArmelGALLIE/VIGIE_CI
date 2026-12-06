@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import { beforeEach, describe, it } from 'node:test'
 import jwt from 'jsonwebtoken'
 import request from 'supertest'
+import { config } from '../src/config.js'
+import { createApp } from '../src/app.js'
 import { bearer, keys, login, PASSWORD, setup } from './helpers.js'
 
 let ctx
@@ -124,6 +126,26 @@ describe('GET /auth/me', () => {
 })
 
 describe('divers', () => {
+  it('autorise le preflight CORS depuis toute origine lorsque configuré avec *', async () => {
+    const originalOrigins = config.corsOrigins
+    config.corsOrigins = ['*']
+    try {
+      const app = createApp(ctx.db)
+      const response = await request(app)
+        .options('/api/v1/auth/login')
+        .set('Origin', 'https://any-app.example')
+        .set('Access-Control-Request-Method', 'POST')
+        .set('Access-Control-Request-Headers', 'authorization,content-type')
+
+      assert.equal(response.status, 204)
+      assert.equal(response.headers['access-control-allow-origin'], '*')
+      assert.match(response.headers['access-control-allow-methods'], /POST/)
+      assert.match(response.headers['access-control-allow-headers'], /Authorization/i)
+    } finally {
+      config.corsOrigins = originalOrigins
+    }
+  })
+
   it('journalise la méthode, la route sans query string et le statut HTTP', async () => {
     const originalInfo = console.info
     const logs = []

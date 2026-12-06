@@ -31,7 +31,7 @@ export function createApp(db) {
 
   app.use(
     cors({
-      origin: config.corsOrigins,
+      origin: config.corsOrigins.includes('*') ? '*' : config.corsOrigins,
       credentials: false, // jeton Bearer dans l'en-tête, pas de cookie
       methods: ['GET', 'POST', 'PATCH', 'PUT', 'OPTIONS'],
       allowedHeaders: ['Authorization', 'Content-Type'],
