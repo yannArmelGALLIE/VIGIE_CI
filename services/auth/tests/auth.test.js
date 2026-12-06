@@ -124,6 +124,29 @@ describe('GET /auth/me', () => {
 })
 
 describe('divers', () => {
+  it('journalise la méthode, la route sans query string et le statut HTTP', async () => {
+    const originalInfo = console.info
+    const logs = []
+    console.info = (message) => logs.push(message)
+    try {
+      const response = await request(ctx.app)
+        .get('/health?check=1')
+        .set('User-Agent', 'VIGIE-ASC-Test')
+
+      assert.equal(response.status, 200)
+      const entry = JSON.parse(logs[0])
+      assert.equal(entry.event, 'http_request')
+      assert.equal(entry.method, 'GET')
+      assert.equal(entry.path, '/health')
+      assert.equal(entry.status, 200)
+      assert.equal(entry.user_agent, 'VIGIE-ASC-Test')
+      assert.equal(typeof entry.duration_ms, 'number')
+      assert.ok(entry.client_ip)
+    } finally {
+      console.info = originalInfo
+    }
+  })
+
   it('/health et 404 normalisé', async () => {
     assert.equal((await request(ctx.app).get('/health')).status, 200)
     const r = await request(ctx.app).get('/api/v1/inexistant')

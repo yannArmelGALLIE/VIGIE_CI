@@ -11,6 +11,23 @@ export function createApp(db) {
   const app = express()
   app.locals.db = db
   app.disable('x-powered-by')
+  app.set('trust proxy', config.appEnv === 'production' ? 1 : false)
+
+  app.use((req, res, next) => {
+    const startedAt = process.hrtime.bigint()
+    res.on('finish', () => {
+      console.info(JSON.stringify({
+        event: 'http_request',
+        method: req.method,
+        path: req.originalUrl.split('?')[0],
+        status: res.statusCode,
+        duration_ms: Number(process.hrtime.bigint() - startedAt) / 1e6,
+        client_ip: req.ip,
+        user_agent: req.get('user-agent')?.slice(0, 256) ?? null,
+      }))
+    })
+    next()
+  })
 
   app.use(
     cors({
