@@ -101,3 +101,26 @@ def test_cors_rejected_preflight_has_standard_error(app):
     assert response.status_code == 400
     assert response.json()["error"]["code"] == "BUSINESS_RULE_VIOLATION"
     assert "access-control-allow-origin" not in response.headers
+
+
+def test_cors_preflight_allows_idempotency_key_on_reports(app):
+    # Régression : le client envoie Idempotency-Key sur POST /reports ; un preflight 400 bloque le navigateur.
+    with TestClient(app) as client:
+        response = client.options("/api/v1/reports", headers={
+            "Origin": "http://localhost:3000", "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "authorization,content-type,idempotency-key"})
+    assert response.status_code == 200
+    assert "idempotency-key" in response.headers["access-control-allow-headers"].lower()
+
+
+def test_detection_lists_districts_without_reading_identity_districts(settings):
+    # Régression : vigie_surveillance n'a pas SELECT sur identity.districts.
+    from unittest.mock import MagicMock
+    from app.services.detection_runner import DetectionRunner
+    session = MagicMock()
+    session.__enter__.return_value = session
+    session.execute.return_value.scalars.return_value.all.return_value = []
+    runner = DetectionRunner(lambda: session, settings)
+    assert runner.run_once() is True
+    sql = str(session.execute.call_args_list[0].args[0])
+    assert "identity.districts" not in sql and "identity.localities" in sql

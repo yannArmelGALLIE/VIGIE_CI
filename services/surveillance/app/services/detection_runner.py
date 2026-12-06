@@ -39,7 +39,9 @@ class DetectionRunner:
     def run_once(self):
         try:
             with self.session_factory() as db:
-                districts=db.execute(text('SELECT id FROM identity.districts ORDER BY id')).scalars().all()
+                # vigie_surveillance n'a pas SELECT sur identity.districts (droits minimaux) ;
+                # un signalement référence toujours une localité, donc ses districts suffisent.
+                districts=db.execute(text('SELECT DISTINCT district_id FROM identity.localities ORDER BY district_id')).scalars().all()
         except Exception:
             logger.warning('detection_dependencies_unavailable')
             return False

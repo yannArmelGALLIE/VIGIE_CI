@@ -56,7 +56,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_origins=settings.cors_origins,
         allow_credentials=settings.cors_allow_credentials,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-        allow_headers=["Authorization", "Content-Type"],
+        # Idempotency-Key est envoyé par les clients sur POST /reports ; sans lui le preflight navigateur échoue (400).
+        allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
         expose_headers=["X-Orientation-Status", "X-Detection-Mode", "X-Detection-As-Of"],
     )
     app.include_router(health_router)
