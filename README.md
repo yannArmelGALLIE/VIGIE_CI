@@ -41,15 +41,13 @@ Syndromes : Fièvre avec éruption (`fever_rash`), Fièvre et toux (`fever_cough
 
 | Élément | Machine | Adresse | Dans ce dépôt |
 |---|---|---|---|
-| Service 1 — Auth (Node.js) | PC de développement `10.17.214.22` | port **8001** | `services/auth/` |
+| Service 1 — Auth (Node.js) | Render | `https://vigie-ci.onrender.com` | `services/auth/` |
 | Web superviseur / admin (React) | PC de développement | port **3000** | `web/` |
 | App mobile ASC (Expo) | téléphone Android | — | `mobile/` |
-| Service 2 — Surveillance (FastAPI) | PC `10.17.214.152` | port **8002** | non (autre équipe) |
+| Service 2 — Surveillance (FastAPI) | Render | `https://vigie-ci-1.onrender.com` | non (autre équipe) |
 | PostgreSQL (base `vigie_ci_demo`) | PC `10.17.214.152` | port **5432** | — |
 
-- Le web appelle Auth via `http://localhost:8001` et la Surveillance via `http://10.17.214.152:8002`.
-- Le téléphone appelle Auth via `http://10.17.214.22:8001` (IP du PC) et la Surveillance via `http://10.17.214.152:8002`.
-  Il doit être sur le **même Wi-Fi** que les deux PC.
+- Le web et le téléphone appellent Auth via `https://vigie-ci.onrender.com` et la Surveillance via `https://vigie-ci-1.onrender.com`.
 - Une seule base PostgreSQL est partagée : le schéma `identity` appartient au service Auth (compte `vigie_auth`),
   le schéma `surveillance` au service 2 (compte `vigie_surveillance`). Voir `DATABASE_SCHEMA.md`.
 - Contrats : `AUTH_CONTRACT.md`, `API_CONTRACT.md` et `openapi_surveillance.json` (routes du service 2).
@@ -157,7 +155,7 @@ La clé privée `jwt_private.pem` ne quitte jamais le PC Auth.
 
 ```powershell
 # PowerShell
-foreach ($u in 'http://localhost:8001/health','http://10.17.214.152:8002/health') {
+foreach ($u in 'https://vigie-ci.onrender.com/health','https://vigie-ci-1.onrender.com/health') {
   try { "$u → " + (Invoke-WebRequest $u -UseBasicParsing -TimeoutSec 3).Content } catch { "$u → ARRÊTÉ ou injoignable" }
 }
 ```

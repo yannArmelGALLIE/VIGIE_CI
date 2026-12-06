@@ -22,10 +22,10 @@ import type {
   UserInput,
 } from './types'
 
-// Service 1 (Auth) : sur ce poste. Service 2 (Surveillance) : sur le poste 10.17.214.152.
+// Services Auth et Surveillance déployés sur Render.
 // Surcharge possible dans web/.env : VITE_AUTH_API_URL, VITE_SURVEILLANCE_API_URL.
 export const AUTH_URL = (import.meta.env.VITE_AUTH_API_URL ?? 'https://vigie-ci.onrender.com').replace(/\/$/, '')
-export const SURVEILLANCE_URL = (import.meta.env.VITE_SURVEILLANCE_API_URL ?? 'http://10.17.214.152:8002').replace(/\/$/, '')
+export const SURVEILLANCE_URL = (import.meta.env.VITE_SURVEILLANCE_API_URL ?? 'https://vigie-ci-1.onrender.com').replace(/\/$/, '')
 
 export class ApiError extends Error {
   status: number
