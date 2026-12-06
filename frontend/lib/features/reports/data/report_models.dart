@@ -248,6 +248,20 @@ class ReportResult {
   /// chiffre inventé.
   final int? vigilanceIndex;
 
+  /// Position de l'aiguille sur le cadran, de 0 à 100.
+  ///
+  /// Le serveur décide du niveau ; le cadran ne fait que le montrer. Quand
+  /// il publie un indice précis, on l'affiche tel quel. Sinon on retombe
+  /// sur les trois repères de la maquette, qui ne sont pas une mesure mais
+  /// une façon de dessiner « faible », « modéré » ou « élevé ».
+  int get gaugeValue =>
+      vigilanceIndex ??
+      switch (vigilanceLevel) {
+        'low' => 28,
+        'moderate' => 62,
+        _ => 91,
+      };
+
   String get vigilanceLabel => switch (vigilanceLevel) {
     'low' => 'Vigilance faible',
     'moderate' => 'Vigilance modérée',

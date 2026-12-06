@@ -1,4 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vigie_ci_frontend/features/map/data/map_repository.dart';
+import 'package:vigie_ci_frontend/core/network/api_clients.dart';
+import 'package:vigie_ci_frontend/features/citizen/data/locality.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vigie_ci_frontend/core/demo/demo_repositories.dart';
 import 'package:vigie_ci_frontend/features/map/data/map_models.dart';
@@ -18,6 +21,7 @@ Future<void> _pump(WidgetTester tester, Widget child) async {
 }
 
 void main() {
+  _repliDepuisLeReferentiel();
   setUpAll(loadVigieFonts);
 
   test('map parser keeps only the three contract levels', () {
@@ -143,5 +147,40 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('NIVEAU DE VIGILANCE'), findsNothing);
+  });
+}
+
+/// Le service ne publie pas de carte agrégée : on la rebâtit sur le
+/// référentiel, qui porte déjà les coordonnées des localités.
+void _repliDepuisLeReferentiel() {
+  test('la carte de repli place les localités à leurs vraies coordonnées', () {
+    final repository = MapRepository(
+      surveillanceClient: SurveillanceApiClient(
+        baseUrl: 'http://localhost/api/v1/',
+      ),
+    );
+
+    final points = repository.fromReferential(
+      localities: const [
+        Locality(
+          id: 'l1',
+          name: 'Bouaké',
+          districtId: 'd1',
+          latitude: 7.69385,
+          longitude: -5.03031,
+        ),
+        // Sans coordonnées : on ne lui en invente pas, elle est écartée.
+        Locality(id: 'l2', name: 'Inconnue', districtId: 'd1'),
+      ],
+      districtNames: const {'d1': 'Gbêkê'},
+    );
+
+    expect(points.length, 1);
+    expect(points.single.name, 'Bouaké');
+    expect(points.single.latitude, 7.69385);
+    expect(points.single.districtName, 'Gbêkê');
+    // Aucun niveau n'est attribué : il viendra du serveur, ou pas du tout.
+    expect(points.single.vigilanceLevel, isNull);
+    expect(points.single.hasHealthData, isFalse);
   });
 }

@@ -93,10 +93,10 @@ void main() {
     expect(find.text('ALERTE DANS VOTRE ZONE'), findsOneWidget);
     expect(find.text('Dormez sous moustiquaire'), findsOneWidget);
 
-    // Planche 8 : la localité retenue et son district.
+    // Planche 8 : les réglages, langue comprise.
     await tester.tap(find.text('Paramètres'));
     await settle(tester);
-    expect(find.text('Bouaké, Gbêkê'), findsOneWidget);
+    expect(find.text('LANGUE'), findsOneWidget);
 
     expect(tester.takeException(), isNull);
   });

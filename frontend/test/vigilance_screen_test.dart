@@ -61,12 +61,22 @@ void main() {
     expect(find.text('Alertes de ma zone'), findsOneWidget);
   });
 
-  testWidgets('the monitor shows a dash when the index is missing', (
+  testWidgets('sans indice du serveur, le cadran montre le niveau', (
     tester,
   ) async {
+    // Le serveur ne publie pas d'indice : le cadran retombe sur le repère
+    // de la maquette qui correspond au niveau qu'il a décidé.
     await _pump(tester, _result('low'));
-    expect(find.text('—'), findsOneWidget);
-    expect(find.text('%'), findsNothing);
+    expect(find.text('28'), findsOneWidget);
+    expect(find.text('%'), findsOneWidget);
+    expect(find.text('—'), findsNothing);
+  });
+
+  testWidgets('un indice publié par le serveur est affiché tel quel', (
+    tester,
+  ) async {
+    await _pump(tester, _result('high', index: 77));
+    expect(find.text('77'), findsOneWidget);
   });
 
   testWidgets('the sent banner shows then goes away on its own', (

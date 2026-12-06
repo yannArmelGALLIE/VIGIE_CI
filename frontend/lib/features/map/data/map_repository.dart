@@ -2,6 +2,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_clients.dart';
+import '../../citizen/data/locality.dart';
+import '../../citizen/data/locality_repository.dart';
 import 'map_models.dart';
 
 /// Chemin pressenti pour la carte publique, relatif à la base `/api/v1/`.
@@ -17,10 +19,25 @@ final mapRepositoryProvider = Provider<MapRepository>(
   ),
 );
 
-final mapLocalitiesProvider = FutureProvider<List<MapLocalityHealth>>(
-  (ref) => ref.watch(mapRepositoryProvider).getPublishedMap(),
-  retry: (_, _) => null,
-);
+/// Carte affichée.
+///
+/// Le service ne publie pas encore de carte agrégée. Plutôt que de laisser
+/// un écran vide, on la reconstruit à partir du référentiel : les localités
+/// y portent déjà leurs coordonnées. Le niveau de vigilance, lui, n'est pas
+/// deviné — il reste nul tant que personne ne le publie, et la légende le
+/// dit.
+final mapLocalitiesProvider = FutureProvider<List<MapLocalityHealth>>((
+  ref,
+) async {
+  try {
+    return await ref.watch(mapRepositoryProvider).getPublishedMap();
+  } on MapNotPublished {
+    return ref.watch(mapRepositoryProvider).fromReferential(
+      localities: await ref.watch(localitiesProvider.future),
+      districtNames: await ref.watch(districtNamesProvider.future),
+    );
+  }
+}, retry: (_, _) => null);
 
 /// La carte agrégée est une route bonus du contrat, aujourd'hui réservée au
 /// superviseur. Si le service la refuse, l'écran le dit clairement au lieu
@@ -63,4 +80,24 @@ class MapRepository {
     }
     return data.map(MapLocalityHealth.fromJson).toList(growable: false);
   }
+
+  /// Carte de repli, bâtie sur le référentiel des localités.
+  ///
+  /// Chaque point est une localité réelle, placée à ses vraies
+  /// coordonnées. Aucun niveau n'est attribué : la carte montre le pays et
+  /// ses localités, pas une situation sanitaire inventée.
+  List<MapLocalityHealth> fromReferential({
+    required List<Locality> localities,
+    required Map<String, String> districtNames,
+  }) => [
+    for (final locality in localities)
+      if (locality.isLocated)
+        MapLocalityHealth(
+          id: locality.id,
+          name: locality.name,
+          latitude: locality.latitude!,
+          longitude: locality.longitude!,
+          districtName: districtNames[locality.districtId],
+        ),
+  ];
 }

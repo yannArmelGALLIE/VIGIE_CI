@@ -79,7 +79,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                         child: Padding(
                           padding: const EdgeInsets.all(8),
                           child: Text(
-                            'Effacer',
+                            'Recommencer',
                             style: vigieText(
                               family: VigieFonts.app,
                               size: 13.5,

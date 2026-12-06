@@ -115,8 +115,9 @@ void main() {
     await tester.tap(find.text('Paramètres'));
     await settle(tester);
 
-    expect(find.text('MA ZONE'), findsOneWidget);
-    expect(find.text('Bouaké, Gbêkê'), findsOneWidget);
+    // La section « Ma zone » a été retirée de cet écran : la localité se
+    // change depuis l'accueil.
+    expect(find.text('MA ZONE'), findsNothing);
     expect(find.text('Français'), findsOneWidget);
     expect(find.text('Dioula'), findsOneWidget);
     expect(find.text('Aucun compte nécessaire pour signaler.'), findsOneWidget);

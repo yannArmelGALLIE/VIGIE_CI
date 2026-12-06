@@ -9,7 +9,6 @@ import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
 import '../../../core/router/app_router.dart';
 import '../application/citizen_session.dart';
-import '../data/locality_repository.dart';
 
 /// Planche 8 — « Paramètres ».
 class SettingsScreen extends ConsumerWidget {
@@ -27,7 +26,6 @@ class SettingsScreen extends ConsumerWidget {
     final locality = ref.watch(selectedLocalityProvider);
     if (locality == null) return const SizedBox.shrink();
 
-    final region = ref.watch(districtNamesProvider).value?[locality.districtId];
     final language = ref.watch(citizenLanguageProvider);
 
     return Scaffold(
@@ -78,22 +76,6 @@ class SettingsScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const _SectionTitle('Ma zone'),
-                    const SizedBox(height: 8),
-                    _Row(
-                      leading: const StrokeIcon(
-                        VigiePaths.mapPinSimple,
-                        size: 22,
-                        color: VigieColors.green,
-                      ),
-                      title: region == null || region.isEmpty
-                          ? locality.name
-                          : '${locality.name}, $region',
-                      subtitle: 'Messages de prévention de cette zone',
-                      minHeight: 60,
-                      onTap: () => AppRoutes.goLocality(context),
-                    ),
-                    const SizedBox(height: 18),
                     const _SectionTitle('Langue'),
                     const SizedBox(height: 8),
                     LanguagePicker(
@@ -214,15 +196,11 @@ class _Row extends StatelessWidget {
     required this.title,
     required this.minHeight,
     required this.onTap,
-    this.leading,
-    this.subtitle,
   });
 
   final String title;
   final double minHeight;
   final VoidCallback onTap;
-  final Widget? leading;
-  final String? subtitle;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -240,7 +218,6 @@ class _Row extends StatelessWidget {
         ),
         child: Row(
           children: [
-            if (leading != null) ...[leading!, const SizedBox(width: 12)],
             Expanded(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -254,18 +231,6 @@ class _Row extends StatelessWidget {
                       weight: FontWeight.w700,
                     ),
                   ),
-                  if (subtitle != null) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle!,
-                      style: vigieText(
-                        family: VigieFonts.montserrat,
-                        size: 12,
-                        weight: FontWeight.w500,
-                        color: VigieColors.slate,
-                      ),
-                    ),
-                  ],
                 ],
               ),
             ),

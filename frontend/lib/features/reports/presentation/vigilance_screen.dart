@@ -90,7 +90,7 @@ class _VigilanceScreenState extends ConsumerState<VigilanceScreen> {
                     VigilanceScene(level: level),
                     VigilanceMonitor(
                       level: level,
-                      index: widget.result.vigilanceIndex,
+                      index: widget.result.gaugeValue,
                     ),
                     const SizedBox(height: 18),
                     Text(
