@@ -207,7 +207,11 @@ class _CitizenMapScreenState extends ConsumerState<CitizenMapScreen> {
                   child: AnimatedOpacity(
                     duration: const Duration(milliseconds: 180),
                     opacity: _selected == null ? 1 : 0,
-                    child: const MapLegend(),
+                    child: MapLegend(
+                      published:
+                          localities.value?.any((item) => item.published) ??
+                          false,
+                    ),
                   ),
                 ),
                 Positioned(
@@ -282,7 +286,7 @@ class _LocalityMarker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = MapVigilance.color(locality.vigilanceLevel);
+    final color = MapVigilance.of(locality);
     return Semantics(
       button: true,
       selected: selected,
@@ -411,7 +415,7 @@ class _SearchResults extends StatelessWidget {
                       width: 10,
                       height: 10,
                       decoration: BoxDecoration(
-                        color: MapVigilance.color(locality.vigilanceLevel),
+                        color: MapVigilance.of(locality),
                         shape: BoxShape.circle,
                       ),
                     ),

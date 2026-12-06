@@ -85,7 +85,7 @@ void main() {
 
   testWidgets('the legend lists every level', (tester) async {
     useDesignViewport(tester, height: 400);
-    await _pump(tester, const MapLegend());
+    await _pump(tester, const MapLegend(published: false));
 
     expect(find.text('Faible'), findsOneWidget);
     expect(find.text('Modéré'), findsOneWidget);

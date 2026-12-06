@@ -5,7 +5,10 @@ import '../map_vigilance.dart';
 
 /// Légende permanente des niveaux de vigilance.
 class MapLegend extends StatelessWidget {
-  const MapLegend({super.key});
+  const MapLegend({required this.published, super.key});
+
+  /// Vrai quand les niveaux viennent de la carte publiée par le service.
+  final bool published;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -32,8 +35,10 @@ class MapLegend extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          for (final (label, color) in MapVigilance.legend) ...[
-            if (label != MapVigilance.legend.first.$1)
+          for (final (label, color) in MapVigilance.legendFor(
+            published: published,
+          )) ...[
+            if (label != MapVigilance.legendFor(published: published).first.$1)
               const SizedBox(height: 4),
             Row(
               mainAxisSize: MainAxisSize.min,

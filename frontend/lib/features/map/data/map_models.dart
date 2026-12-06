@@ -16,6 +16,7 @@ class MapLocalityHealth {
     this.vigilanceLabel,
     this.updatedAt,
     this.preventionTitles = const [],
+    this.published = false,
   });
 
   final String id;
@@ -36,7 +37,17 @@ class MapLocalityHealth {
   /// Titres des messages de prévention publiés pour la zone.
   final List<String> preventionTitles;
 
+  /// Vrai quand la donnée vient de la carte publiée par le service.
+  ///
+  /// Ce drapeau change le sens d'un niveau absent : publié, il signifie
+  /// « aucune alerte en cours » ; reconstruit depuis le référentiel, il
+  /// signifie « on ne sait pas ». On ne rassure pas sur une ignorance.
+  final bool published;
+
   bool get hasHealthData => vigilanceLevel != null;
+
+  /// Zone sous surveillance, sans alerte en cours.
+  bool get isCalm => published && vigilanceLevel == null;
 
   static const levels = {'low', 'moderate', 'high'};
 
@@ -77,6 +88,9 @@ class MapLocalityHealth {
           ? json['vigilance_label'] as String
           : null,
       updatedAt: updatedAt is String ? DateTime.tryParse(updatedAt) : null,
+      // Donnée venue de la carte publiée : un niveau absent y signifie
+      // « aucune alerte en cours », pas « on ne sait pas ».
+      published: true,
       preventionTitles: messages is List<dynamic>
           ? messages
                 .map(_messageTitle)
