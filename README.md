@@ -2,146 +2,229 @@
 
 **Plateforme communautaire de détection précoce des cas suspects et de sensibilisation sur les pandémies en Côte d'Ivoire.**
 
-Projet développé par l'équipe **AURIA Nexus** dans le cadre du **Hackathon IA — ADUTI Digital Day 2026** (INP-HB, Yamoussoukro), sur le thème proposé par **DATA354** (*Sujet 1 : Détection des cas et sensibilisation sur les pandémies — Nom de code : Sentinelle Santé*).
+Projet de l'équipe **AURIA Nexus** pour le **Hackathon IA — ADUTI Digital Day 2026** (INP-HB, Yamoussoukro), sujet proposé par **DATA354** : *Sujet 1 — Détection des cas et sensibilisation sur les pandémies (« Sentinelle Santé »)*.
+
+> **Cet outil ne pose pas de diagnostic.** Toutes les données de ce dépôt et des services en ligne sont **fictives**. Les règles d'orientation de démonstration ne sont pas validées médicalement.
 
 ---
 
-## 1. Contexte, problématique et objectifs
 
-Lors des épisodes épidémiques (COVID-19, dengue, choléra, maladie à virus Ebola), la rapidité de détection des premiers cas détermine l'efficacité de la riposte sanitaire. Sur le terrain, la remontée d'informations souffre souvent de retards (consultations tardives, consolidation lente sur papier ou par messages informels), tandis que les rumeurs freinent l'adoption des gestes de prévention.
 
-**VIGIE CI** apporte une réponse structurée autour de trois piliers :
-1. **Signaler (`P-O1`, `P-O2`) :** Recueillir rapidement et anonymement les signalements de cas suspects auprès des citoyens et des agents de santé communautaire (ASC), avec une orientation immédiate selon la gravité.
-2. **Détecter (`P-O3`, `P-O4`, `P-O5`) :** Agréger les signalements par localité et par période pour repérer automatiquement tout regroupement anormal de cas selon une règle explicite et paramétrable.
-3. **Sensibiliser (`P-O6`) :** Diffuser des messages de prévention validés par les autorités sanitaires locales, en priorité vers les citoyens des zones placées en alerte.
+## Sommaire
 
----
-
-## 2. Architecture fonctionnelle et rôles utilisateurs
-
-La plateforme repose sur une séparation claire entre les interfaces utilisateurs (mobile-first pour le terrain, interfaces web analytiques et d'administration) et les services backend (gestion des comptes/droits d'une part, traitement des signalements, calcul d'alertes et génération des graphiques d'autre part), connectés à une base de données centrale.
-
-| Rôle | Accès | Périmètre fonctionnel |
-| :--- | :--- | :--- |
-| **Citoyen** | Sans compte (accès libre mobile) | Signale un cas suspect (pour lui-même ou un proche), reçoit un niveau de vigilance et une conduite à tenir, consulte les messages de prévention ciblés de sa localité. |
-| **Agent de santé communautaire (ASC)** | Authentifié (`P-O7`) | Saisit les signalements recueillis lors de ses tournées sur le terrain et consulte les signalements de sa zone. Ne peut ni valider d'alerte ni publier de message officiel. |
-| **Superviseur de district sanitaire** | Authentifié (`P-O7`) | Analyse le tableau de bord, examine les alertes automatiques, les valide/rejette/clôture avec commentaire, règle les seuils d'alerte et publie les messages de prévention ciblés. |
-| **Administrateur** | Authentifié (`P-O7`) | Gère les comptes utilisateurs et leurs rôles, administre le référentiel des localités et configure la liste des syndromes suivis. |
+1. [Accès rapide : adresses et comptes](#1-accès-rapide--adresses-et-comptes)
+2. [Architecture et hébergement](#2-architecture-et-hébergement)
+3. [Les branches du dépôt](#3-les-branches-du-dépôt)
+4. [Scénario de démonstration pas à pas](#4-scénario-de-démonstration-pas-à-pas)
+5. [Routes de l'API](#5-routes-de-lapi)
+6. [Lancer le projet en local](#6-lancer-le-projet-en-local)
+7. [Vérifier que tout fonctionne et dépannage](#7-vérifier-que-tout-fonctionne-et-dépannage)
+8. [Exigences couvertes](#8-exigences-couvertes)
+9. [Limites connues](#9-limites-connues)
+10. [Sécurité et données](#10-sécurité-et-données)
+11. [Livrables et équipe](#11-livrables-et-équipe)
 
 ---
 
-## 3. Spécifications fonctionnelles détaillées (Exigences obligatoires)
+## 1. Accès rapide : adresses et comptes
 
-### 3.1. Signalement et orientation médicale (`P-O1`, `P-O2`)
-* **Formulaire mobile simplifié (`P-O1`) :** Réalisable en moins d'une minute sur téléphone, accessible sans création de compte pour le citoyen (ou avec compte pour un ASC), recueillant :
-  * Le syndrome observé (au minimum : *fièvre avec éruption*, *fièvre et toux*, *diarrhée aiguë*, *fièvre seule*) ;
-  * La date d'apparition des symptômes ;
-  * La localité ;
-  * La tranche d'âge et le sexe ;
-  * Le nombre de personnes présentant les mêmes signes dans le foyer.
-* **Orientation et niveau de vigilance (`P-O2`) :** Des questions complémentaires simples sur les signes de gravité permettent de classer le signalement en niveau de vigilance **Faible**, **Modéré** ou **Élevé**.
-  * Chaque niveau affiche une conduite à tenir claire et la mention obligatoire : *« Cet outil ne pose pas de diagnostic »*.
-  * Le niveau **Élevé** invite explicitement à se rendre sans attendre au centre de santé le plus proche ou à contacter les secours.
-  * Les règles exactes de classement sont écrites et consultables directement dans l'application.
 
-### 3.2. Surveillance épidémiologique et détection d'alerte (`P-O3`, `P-O4`, `P-O5`)
-* **Tableau de bord du superviseur (`P-O3`) :** Permet d'identifier en moins d'une minute la localité la plus touchée pour un syndrome donné grâce à :
-  * Le décompte des signalements par localité ;
-  * Une courbe d'évolution quotidienne sur les 30 derniers jours ;
-  * Des filtres dynamiques par syndrome, par période et par localité.
-* **Détection automatique d'alerte (`P-O4`) :** Une localité passe automatiquement en alerte dès que le nombre de signalements d'un même syndrome sur les **7 derniers jours** (de $J-7$ à $J-1$) atteint au moins le **double ($2\times$)** de la moyenne hebdomadaire des **4 semaines précédentes** (de $J-35$ à $J-8$), avec un **minimum de 5 signalements**.
-  * Le multiplicateur, la fenêtre d'observation et le seuil minimum sont modifiables en direct par le superviseur.
-  * Chaque alerte affiche de façon transparente les valeurs qui l'ont déclenchée : nombre de cas récents, moyenne hebdomadaire de référence et seuil appliqué.
-* **Traitement et traçabilité des alertes (`P-O5`) :** Le superviseur peut **valider** l'alerte, la **rejeter** (fausse alerte) ou la **clôturer** en ajoutant un commentaire justificatif. L'historique complet des alertes et de leurs changements d'état reste consultable.
+### 1.1 Où se trouve chaque partie
 
-### 3.3. Sensibilisation ciblée (`P-O6`)
-* **Publication de messages de prévention :** Le superviseur rédige et publie des messages comprenant un titre, un texte explicatif, le syndrome concerné et les localités visées.
-* **Mise en avant prioritaire :** Lorsqu'une alerte est validée pour une localité, les messages associés remontent automatiquement en tête du fil d'actualité des citoyens ayant sélectionné cette localité, accompagnés d'un repère visuel explicite : **`Alerte dans votre zone`**.
+| Partie | Adresse | Hébergeur | Branche |
+| :--- | :--- | :--- | :--- |
+| **Service Auth** (comptes, connexion, référentiels) | https://vigie-ci.onrender.com | Render | `deploy/cloud` |
+| **Service Surveillance** (signalements, alertes, tableau de bord, prévention) | https://vigie-ci-1.onrender.com | Render | `feature/backend-2` (fusionnée dans `main`) |
+| **Base de données** PostgreSQL `vigie_ci_db` | hôte Neon (privé) | Neon | — |
+| **Web superviseur et administrateur** | URL du projet Vercel *(à compléter : `https://<projet>.vercel.app`)* | Vercel | `deploy/cloud` (dossier `web/`) |
+| **App mobile ASC** (Android) | fichier APK à installer | — | `deploy/cloud` (dossier `mobile/`) |
+| **App mobile citoyen + agent** (Flutter) | lancée avec Flutter (Android, iOS, navigateur) | — | `mobile_vigie_ci` (dossier `frontend/`) |
 
-### 3.4. Gestion des accès et jeu de données (`P-O7`, `P-O8`)
-* **Contrôle des comptes et rôles (`P-O7`) :** Authentification sécurisée des ASC, superviseurs et administrateurs avec vérification systématique des permissions côté serveur.
-* **Jeu de données de démonstration (`P-O8`) :** Script de génération inclus dans le dépôt produisant au moins **300 signalements fictifs** répartis sur **45 jours** et **8 localités** (ex. communes d'Abidjan, Yamoussoukro, Bouaké, Korhogo), incluant un **foyer épidémique injecté** sur les 7 derniers jours afin de déclencher une alerte avec les paramètres par défaut.
+La documentation interactive du service Surveillance est sur https://vigie-ci-1.onrender.com/docs.
 
----
+### 1.2 Comptes de démonstration
 
-## 4. Fonctionnalités complémentaires (Bonus intégrés / prévus)
+Lien de l'interface Administrateur et superviseur  : https://vigie-ci.vercel.app/ 
 
-*Cocher ou conserver uniquement les fonctionnalités effectivement implémentées avant le gel du prototype :*
+**Mot de passe commun à tous les comptes : `VigieDemo2026!`**
 
-- [ ] **`P-B1` Multilinguisme local :** Interface ou messages de prévention disponibles à l'écrit ou en audio dans au moins une langue locale (dioula, baoulé, sénoufo, bété...).
-- [ ] **`P-B2` Assistant anti-rumeurs :** Chatbot citoyen répondant uniquement à partir des fiches et messages validés par le superviseur, avec citation systématique de la source et refus de répondre hors périmètre.
-- [ ] **`P-B3` Mode hors connexion (Offline-first) :** Saisie locale des signalements sans Internet et synchronisation automatique dès le retour de la connexion.
-- [ ] **`P-B4` Canal alternatif simulé :** Réception de signalements via une interface simulée SMS, USSD ou messagerie instantanée.
-- [ ] **`P-B5` Cartographie interactive :** Carte des localités colorée dynamiquement selon le niveau d'alerte sanitaire.
-- [ ] **`P-B6` Export de rapport hebdomadaire :** Génération d'un rapport téléchargeable (PDF ou CSV) à destination du district sanitaire.
+| Interface | Où se connecter | Identifiant | Rôle | Périmètre |
+| :--- | :--- | :--- | :--- | :--- |
+| Web — administration | site Vercel | `admin_demo` | Administrateur | Tous les districts : comptes, districts, localités, syndromes |
+| Web — supervision | site Vercel | `supervisor_demo` | Superviseur | District **Gbêkê** |
+| Web — supervision | site Vercel | `supervisor_korhogo_demo` | Superviseur | District **Poro** (sert à montrer qu'un superviseur ne voit que son district) |
+| App mobile ASC (APK) ou espace agent de l'app Flutter | téléphone | `asc_demo` | ASC | Gbêkê / **Bouaké** |
+| App mobile ASC (APK) ou espace agent de l'app Flutter | téléphone | `asc_demo2` | ASC | Gbêkê / **Bouaké** |
+| App Flutter — espace citoyen | téléphone | *aucun compte* | Citoyen | Choisit sa localité, signale anonymement |
 
----
+Ce qu'il faut savoir sur les connexions :
+- Le **web refuse les ASC** (il leur demande d'utiliser l'application mobile) et **l'app ASC refuse les superviseurs et administrateurs**.
+- Le jeton de connexion dure **60 minutes** ; après, il faut se reconnecter.
+- Après **5 mauvais mots de passe en 5 minutes** pour un même identifiant, la connexion est bloquée 5 minutes (réponse 429).
+- Les services Render gratuits **s'endorment** après environ 15 minutes sans visite : la première connexion peut prendre jusqu'à une minute. Ce n'est pas une panne.
 
-## 5. Exigences non fonctionnelles et garde-fous (`NF`)
+### 1.3 Référentiels présents dans la base
 
-* **Confidentialité (`NF - Confidentialité`) :** Aucun nom, prénom ni numéro de téléphone n'est demandé au citoyen. La localité est le niveau de précision géographique le plus fin enregistré.
-* **Prudence médicale (`NF - Prudence médicale`) :** L'application ne pose aucun diagnostic médical et ne recommande aucun médicament. Tous les messages de sensibilisation diffusés sont rédigés ou validés par un superviseur sanitaire.
-* **Sécurité (`NF - Sécurité`) :** Mots de passe hachés en base de données, contrôle des droits d'accès vérifié côté serveur, clés d'API et secrets isolés dans un fichier `.env` exclu par `.gitignore`.
-* **Accessibilité et résilience (`NF - Accessibilité`) :** Parcours mobile réalisable en moins d'une minute avec un vocabulaire simple et de larges zones tactiles ; scénario de démonstration exécutable localement sans dépendance critique à une connexion Internet externe.
+| District | Localités |
+| :--- | :--- |
+| **Gbêkê** | Botro, Bouaké, Béoumi, Sakassou, Tiebissou |
+| **Poro** | Dikodougou, Korhogo, M'Bengué, Sinématiali |
+
+Syndromes suivis : **Diarrhée aiguë** (`acute_diarrhea`), **Fièvre et toux** (`fever_cough`), **Fièvre seule** (`fever_only`), **Fièvre avec éruption** (`fever_rash`).
 
 ---
 
-## 6. Scénario de démonstration (Finale — < 3 minutes)
+## 2. Architecture et hébergement
 
-1. **Signalement citoyen :** Un citoyen accède à la vue mobile sans compte, soumet un signalement et reçoit immédiatement son niveau de vigilance et la conduite à tenir.
-2. **Réception superviseur :** Le superviseur visualise instantanément ce nouveau signalement sur son tableau de bord.
-3. **Analyse d'alerte :** Le superviseur consulte l'alerte déclenchée par le foyer injecté et lit sa justification chiffrée (cas récents vs moyenne de référence).
-4. **Validation et diffusion :** Le superviseur valide l'alerte et publie un message de prévention ciblé pour la localité touchée.
-5. **Réception citoyenne :** Le citoyen de cette localité voit le message apparaître en tête de son fil avec la mention *« Alerte dans votre zone »*.
-6. **Ajustement dynamique :** Modification en direct d'un paramètre de détection (`P-O4`, ex. multiplicateur ou seuil minimum) pour observer le recalcul immédiat des alertes.
-
----
-
-## 7. Choix techniques et architecture *(À compléter)*
-
-* **Frontend Mobile & Web :** `[À compléter — ex. React / Vite / Tailwind CSS]`
-* **Backend Service Auth & Comptes :** `[À compléter — ex. Node.js / Express ou Python / FastAPI]`
-* **Backend Service Signalements, Alertes & Graphes :** `[À compléter — ex. Python / FastAPI ou Node.js]`
-* **Base de données :** `[À compléter — ex. PostgreSQL / SQLite]`
-* **Script de génération des données (`P-O8`) :** `[À compléter — ex. scripts/seed_data.py]`
-
----
-
-## 8. Installation et lancement en local *(À compléter)*
-
-### Prérequis
-* `[À compléter — ex. Node.js >= 20, Python >= 3.11, PostgreSQL / SQLite]`
-
-### Procédure de démarrage
-```bash
-# 1. Cloner le dépôt
-git clone <URL_DU_DEPOT_GIT>
-cd vigie-ci
-
-# 2. Configurer les variables d'environnement
-cp .env.example .env
-
-# 3. Installer les dépendances et lancer les services
-# [À compléter avec les commandes exactes de démarrage du backend Auth, du backend Métier et du Frontend]
-
-# 4. Générer le jeu de données de démonstration (≥ 300 signalements sur 45 jours)
-# [À compléter avec la commande du script de seed P-O8]
+```
+  App Flutter (citoyen + agent)      App mobile ASC (APK, Expo)      Web superviseur / admin (Vercel)
+              │                                 │                                 │
+              └───────────────┬─────────────────┴───────────────┬─────────────────┘
+                              │ connexion, référentiels          │ signalements, alertes,
+                              ▼                                  ▼ tableau de bord, prévention
+                 Service Auth (Render)  ── clé publique JWT ──►  Service Surveillance (Render)
+                 Node.js / Express                               Python / FastAPI
+                 schéma identity                                 schéma surveillance
+                              │                                  │
+                              └──────────────┬───────────────────┘
+                                             ▼
+                                PostgreSQL vigie_ci_db (Neon)
 ```
 
+| Brique | Technologie | Rôle |
+| :--- | :--- | :--- |
+| Service Auth | Node.js 20+, Express, `pg`, argon2id, JWT RS256, zod | Comptes, rôles, connexion, districts, localités (avec coordonnées), syndromes. Seul à détenir la clé **privée** qui signe les jetons. |
+| Service Surveillance | Python, FastAPI, SQLAlchemy, Alembic | Signalements, règles d'orientation, détection des alertes, tableau de bord, messages de prévention. Vérifie les jetons avec la clé **publique** d'Auth. |
+| Base | PostgreSQL (Neon) | Une base, deux schémas : `identity` (Auth) et `surveillance` (Surveillance). Chaque service a son propre rôle PostgreSQL (`vigie_auth`, `vigie_surveillance`) et ne peut pas écrire dans le schéma de l'autre. |
+| Web | React 19, Vite, TypeScript, Leaflet (OpenStreetMap) | Interfaces superviseur et administrateur. |
+| App ASC | Expo (React Native), TypeScript | Saisie terrain des ASC, hors connexion possible. |
+| App citoyen + agent | Flutter (Dart) | Parcours citoyen anonyme et espace agent. |
+
+**Jeton de connexion** : émis par Auth (`iss` = `vigie-ci-auth`, `aud` = `vigie-ci-api`, algorithme RS256, 60 min). Il contient l'identifiant, le rôle, le district et la localité. Les deux services vérifient les droits côté serveur à chaque requête.
+
 ---
 
-## 9. Comptes de démonstration *(À compléter)*
+## 3. Les branches du dépôt
 
-| Rôle | Identifiant / Email | Mot de passe | Périmètre |
+| Branche | Contenu | Hébergée où | État |
 | :--- | :--- | :--- | :--- |
-| **Agent de santé communautaire (ASC)** | `[À compléter]` | `[À compléter]` | Saisie et suivi terrain |
-| **Superviseur de district sanitaire** | `[À compléter]` | `[À compléter]` | Tableau de bord, alertes, prévention |
-| **Administrateur** | `[À compléter]` | `[À compléter]` | Gestion des comptes, localités et syndromes |
+| `main` | Branche de référence : ce README et le service Surveillance (fusion de `feature/backend-2`) | — | Ne contient pas encore Auth, le web ni l'app ASC : à fusionner depuis `deploy/cloud` |
+| `feature/backend-2` | Service Surveillance (FastAPI) | Render : `vigie-ci-1.onrender.com` | En ligne |
+| `feat/auth-asc-admin-sup` | Service Auth, web superviseur/admin, app ASC — **version réseau local** | Aucune (PC de l'équipe) | Remplacée par `deploy/cloud` |
+| `deploy/cloud` | Même code que la branche précédente, **adapté au cloud** et enrichi | Auth sur Render, web sur Vercel, base sur Neon | **Branche à jour** pour Auth, le web et l'app ASC |
+| `mobile_vigie_ci` | App Flutter citoyen + agent | Aucune (lancée avec Flutter) | Branchée sur les deux services en ligne |
+
+### 3.1 `main`
+
+Branche de référence du dépôt. Elle contient :
+- ce README ;
+- `services/surveillance/`, arrivé par la *pull request* n° 1 (`feature/backend-2`).
+
+Pour qu'elle contienne tout le projet, il reste à y fusionner `deploy/cloud` (Auth, web, app ASC, contrats d'API) et, si l'équipe le souhaite, `mobile_vigie_ci`.
+
+### 3.2 `feature/backend-2` — service Surveillance
+
+**Ce qu'elle fait** : tout ce qui concerne les signalements et leur exploitation.
+- Reçoit les signalements des citoyens (sans compte) et des ASC (avec jeton) : `POST /api/v1/reports`.
+- Publie les **règles d'orientation** (questions de gravité, niveaux, conduite à tenir) et calcule le niveau de vigilance de chaque signalement.
+- **Détecte les alertes** par couple (localité, syndrome) : alerte si le nombre de signalements des 7 derniers jours atteint au moins `max(minimum, moyenne de référence × multiplicateur)`. Réglages par défaut : fenêtre 7 jours, 4 périodes de référence, multiplicateur 2, minimum 5.
+- Gère le cycle de vie des alertes (en attente → validée ou rejetée, validée → clôturée) avec historique et commentaire.
+- Fournit les chiffres du **tableau de bord** et les **messages de prévention** (gestion par le superviseur, lecture publique par localité).
+
+**Hébergement** : Render, `https://vigie-ci-1.onrender.com`, base Neon.
+- Démarrage en mode démonstration : `python -m scripts.run_orientation_demo --cloud-demo --confirm-fictitious-data` (règles fictives `DEMO-FICTIVE-2`).
+- Jeu de données fictif (P-O8) : `python -m scripts.seed_reports --apply --seed 42 --count 400` (400 signalements sur 45 jours, foyer Bouaké / diarrhée aiguë sur les 7 derniers jours). Commencer par `--dry-run`.
+- `DETECTION_AUTO_ENABLED=false` : **la détection ne tourne pas toute seule**. Il faut la lancer depuis le web (bouton « Lancer la détection ») ou via `POST /api/v1/alerts/evaluate`.
+- Détails, tests et diagnostic Render/Neon : [`services/surveillance/README.md`](services/surveillance/README.md) et `services/surveillance/docs/RENDER_NEON_DIAGNOSTICS.md`.
+
+**Variables d'environnement** (noms seulement) : `SURVEILLANCE_DATABASE_URL`, `DB_CONNECT_TIMEOUT` (mettre 20 avec Neon), `CORS_ORIGINS`, `JWT_ISSUER`, `JWT_AUDIENCE`, `JWT_PUBLIC_KEY_PATH`, `DETECTION_AUTO_ENABLED`, `DETECTION_POLL_SECONDS`.
+
+### 3.3 `feat/auth-asc-admin-sup` — version réseau local
+
+Première version complète d'Auth, du web et de l'app ASC, prévue pour tourner **sur les PC de l'équipe** :
+- Auth sur le port 8001, Surveillance sur 8002, web sur 3000, PostgreSQL local sur 5432 ;
+- les apps utilisent les adresses IP du réseau local.
+
+Elle sert d'historique. Toute la suite du travail est sur `deploy/cloud`.
+
+### 3.4 `deploy/cloud` — Auth, web et app ASC en ligne
+
+**Ce qu'elle contient** :
+
+| Dossier | Contenu |
+| :--- | :--- |
+| `services/auth/` | Service Auth (Node.js) |
+| `web/` | Web superviseur et administrateur (React) |
+| `mobile/` | App mobile ASC (Expo) |
+| `API_CONTRACT.md`, `AUTH_CONTRACT.md`, `DATABASE_SCHEMA.md`, `openapi_surveillance.json` | Contrats communs entre les équipes |
+| `vercel.json`, `web/vercel.json` | Réécriture vers `index.html` pour que Vercel ne réponde plus 404 quand on actualise une page |
+
+**Ce qu'elle a changé par rapport à la version réseau local** :
+- adresses par défaut : `https://vigie-ci.onrender.com` (Auth) et `https://vigie-ci-1.onrender.com` (Surveillance) ;
+- base Neon (`sslmode=require`), CORS ouvert (`*`) sur Auth, les routes restant protégées par jeton ;
+- app ASC : attente de 60 s et réveil des serveurs à l'ouverture de l'écran de connexion ;
+- web : période du foyer mise en avant sur les alertes, liste des alertes sur « Toutes » avec un compteur par statut, bouton « Lancer la détection », libellés des réponses de gravité, bouton de suppression des messages.
+
+#### Service Auth (`services/auth/`)
+
+- **Hébergement** : Render, `https://vigie-ci.onrender.com`. Root Directory `services/auth`, Build `npm ci`, Start `npm start`.
+- **Variables d'environnement** (noms seulement, voir `services/auth/.env.example`) : `AUTH_DATABASE_URL`, `JWT_ISSUER`, `JWT_AUDIENCE`, `ACCESS_TOKEN_EXPIRE_MINUTES`, `JWT_PRIVATE_KEY_PATH`, `JWT_PUBLIC_KEY_PATH`, `CORS_ORIGINS`, `LOGIN_MAX_ATTEMPTS`, `LOGIN_WINDOW_SECONDS`, `SEED_DEMO_PASSWORD`.
+- **Commandes** : `npm run keys` (crée la paire de clés JWT), `npm run migrate` (crée le schéma `identity`), `npm run seed` (référentiels et comptes de démonstration, relançable), `npm test` (31 tests).
+- La clé **publique** `keys/jwt_public.pem` est donnée au service Surveillance. La clé **privée** ne quitte jamais le service Auth.
+
+#### Web superviseur et administrateur (`web/`)
+
+- **Hébergement** : Vercel. Root Directory `web` (ou racine du dépôt : un `vercel.json` est présent aux deux endroits), Build `npm run build`, dossier de sortie `dist`.
+- **Variables** : `VITE_AUTH_API_URL` et `VITE_SURVEILLANCE_API_URL`. Sans elles, le web utilise les adresses Render.
+- **Pages superviseur** :
+  - tableau de bord (chiffres clés, courbe sur 30 jours, signalements par localité et par syndrome, carte interactive) ;
+  - signalements (filtres, signes de gravité, export CSV) ;
+  - alertes (onglets avec compteurs, période du foyer, justification chiffrée, validation, rejet ou clôture avec commentaire, historique) ;
+  - réglages des seuils ;
+  - messages de prévention (création, publication, archivage, suppression) ;
+  - profil.
+- **Pages administrateur** : comptes, districts, localités (avec coordonnées), syndromes.
+- Les données se rafraîchissent toutes les 15 secondes sans recharger la page, avec une notification « Nouveau signalement reçu » ou « Nouvelle alerte à examiner ».
+
+#### App mobile ASC (`mobile/`)
+
+- **Installation** : APK Android à installer sur le téléphone (désinstaller d'abord l'ancienne version). Ou bien `npx expo start` avec Expo Go.
+- **Construire l'APK** :
+  ```powershell
+  cd mobile
+  npx expo prebuild --platform android
+  $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
+  $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+  cd android
+  .\gradlew.bat assembleRelease '-PreactNativeArchitectures=arm64-v8a,armeabi-v7a'
+  ```
+  Résultat : `mobile/android/app/build/outputs/apk/release/app-release.apk`. Sous Windows, si la compilation échoue sur un chemin trop long, remplacer `ninja.exe` du SDK (`cmake\<version>\bin`) par une version 1.12 ou plus récente.
+- **Fonctions** : connexion ASC, formulaire de signalement avec questions de gravité, niveau de vigilance et conduite à tenir, liste « Mes signalements », messages de prévention de la localité (priorité aux messages liés à une alerte, cartes de taille fixe avec défilement), **mode hors connexion** (signalements gardés sur le téléphone puis envoyés au retour du réseau), lecture à voix haute.
+- **Variables** (facultatives) : `EXPO_PUBLIC_AUTH_URL`, `EXPO_PUBLIC_SURVEILLANCE_URL`.
+
+### 3.5 `mobile_vigie_ci` — app Flutter citoyen + agent
+
+**Ce qu'elle fait** :
+- **Espace citoyen, sans compte** : choix de la localité, signalement anonyme, niveau de vigilance et conduite à tenir renvoyés par le serveur, fil des messages de prévention avec la mention « Alerte dans votre zone », carte des localités, cloche des nouveaux messages.
+- **Espace agent (ASC)** : connexion avec `asc_demo` / `VigieDemo2026!`, saisie de signalements, **file hors connexion** (renvoi automatique, clé `Idempotency-Key` contre les doublons).
+- **Mode simulation** intégré pour naviguer sans serveur.
+
+**Hébergement** : aucun. Les adresses Render sont les valeurs par défaut.
+
+```sh
+cd frontend
+flutter pub get
+flutter run --dart-define=VIGIE_DEMO=false   # avec les services en ligne
+flutter run                                   # en mode simulation
+```
+
+Détails : `README.md` et `ROADMAP.md` de la branche.
 
 ---
 
-## 10. Livrables et conformité Hackathon
+## 4. Scénario de démonstration pas à pas
 
+<<<<<<< HEAD
 * **Journal d'utilisation de l'IA :** Disponible à la racine du dépôt dans [`JOURNAL_IA.md`](./JOURNAL_IA.md).
 * **Fiche de synthèse (1 page) :** Présente les choix d'architecture, les exigences `O` et `B` couvertes et les limites connues du prototype.
 * **Équipe AURIA Nexus :**
@@ -235,3 +318,167 @@ automatique, clé d'idempotence.
 
 Ces deux adresses sont les valeurs par défaut de l'application mobile :
 aucune configuration n'est nécessaire au lancement.
+=======
+Durée : moins de 3 minutes. Avant de commencer, ouvrir https://vigie-ci.onrender.com/health et https://vigie-ci-1.onrender.com/health pour réveiller les serveurs.
+
+1. **Signalement** — sur le téléphone, un citoyen (app Flutter, sans compte) ou un ASC (`asc_demo`) signale un cas à Bouaké. Il reçoit tout de suite son niveau de vigilance, la conduite à tenir et la mention « Cet outil ne pose pas de diagnostic ».
+2. **Réception** — sur le web, `supervisor_demo` voit le signalement arriver sur le tableau de bord (rafraîchissement automatique, notification).
+3. **Détection** — page **Alertes** → **Lancer la détection**. L'alerte du foyer injecté apparaît avec sa justification : « Foyer observé du … au … », nombre de cas récents, moyenne de référence, seuil, hausse.
+4. **Validation et diffusion** — valider l'alerte avec un commentaire, puis cliquer **Rédiger un message** et publier un message de prévention pour Bouaké.
+5. **Réception citoyenne** — dans l'app, à Bouaké, le message apparaît en tête du fil avec « Alerte dans votre zone ».
+6. **Réglage en direct** — page **Réglages** : changer le multiplicateur ou le minimum, relancer la détection, observer le résultat.
+
+---
+
+## 5. Routes de l'API
+
+Toutes les routes commencent par `/api/v1`. Les erreurs ont toujours la forme `{"error":{"code","message","details"}}`.
+
+### Service Auth — `https://vigie-ci.onrender.com`
+
+| Méthode et route | Accès | Usage |
+| :--- | :--- | :--- |
+| `POST /auth/login` | public | Corps JSON strict `{"username","password"}`. Réponse : `access_token`, `token_type`, `expires_in`, `user` |
+| `GET /auth/me` | jeton | Utilisateur connecté |
+| `GET /districts`, `GET /localities`, `GET /syndromes` | public | Référentiels (filtre `district_id` sur les localités) |
+| `POST`, `PATCH /districts`, `/localities`, `/syndromes` | admin | Gestion des référentiels |
+| `GET`, `POST /users`, `PATCH /users/{id}` | admin | Gestion des comptes |
+| `GET /health` (sans `/api/v1`) | public | État du service |
+
+### Service Surveillance — `https://vigie-ci-1.onrender.com`
+
+| Méthode et route | Accès | Usage |
+| :--- | :--- | :--- |
+| `GET /orientation/rules` | public | Questions de gravité, niveaux, règles, avertissement |
+| `POST /reports` | public (citoyen) ou ASC | Envoi d'un signalement (refusé en 503 tant qu'aucune orientation n'est approuvée) |
+| `GET /reports`, `GET /reports/{id}` | jeton | Liste et détail des signalements |
+| `GET /prevention/messages?locality_id=…` | public | Messages publiés d'une localité |
+| `GET`, `POST /management/messages`, `PATCH /management/messages/{id}` | superviseur | Gestion des messages |
+| `GET /alerts`, `GET /alerts/{id}`, `GET /alerts/{id}/history` | superviseur | Alertes de son district |
+| `PATCH /alerts/{id}/status` | superviseur | Valider, rejeter, clôturer (avec commentaire) |
+| `POST /alerts/evaluate` | superviseur | Lancer la détection sur son district |
+| `GET`, `PUT /alert-settings` | superviseur | Seuils de détection |
+| `GET /dashboard/summary`, `/timeseries`, `/localities`, `/syndromes` | superviseur | Chiffres du tableau de bord |
+| `GET /health` (sans `/api/v1`) | public | État du service et de sa base |
+
+Contrat complet : `openapi_surveillance.json` et `API_CONTRACT.md` (branche `deploy/cloud`).
+
+---
+
+## 6. Lancer le projet en local
+
+Prérequis : Node.js 20+, Python 3.11+, PostgreSQL 15+ (ou une base Neon), Android Studio pour l'APK, Flutter pour l'app citoyen.
+
+```bash
+# 1. Récupérer le code complet
+git clone <URL_DU_DEPOT>
+cd VIGIE_CI
+git checkout deploy/cloud          # Auth, web, app ASC
+#   (le service Surveillance est sur main / feature/backend-2)
+
+# 2. Service Auth
+cd services/auth
+cp .env.example .env               # remplir AUTH_DATABASE_URL et SEED_DEMO_PASSWORD
+npm ci
+npm run keys                       # seulement la première fois
+npm run migrate                    # seulement sur une base vide
+npm run seed
+npm start                          # http://localhost:8001
+
+# 3. Web
+cd ../../web
+cp .env.example .env.local         # adresses des deux services
+npm ci
+npm run dev                        # http://localhost:3000
+
+# 4. App ASC
+cd ../mobile
+npm ci
+npx expo start                     # scanner le QR code avec Expo Go
+```
+
+Pour le service Surveillance, suivre [`services/surveillance/README.md`](services/surveillance/README.md) : environnement Python, `alembic upgrade head`, chargement des règles de démonstration et du jeu de données.
+
+Le rôle `vigie_surveillance` doit pouvoir lire certaines tables d'Auth (`USAGE` sur le schéma `identity`, `SELECT` sur `districts`, `localities`, `syndromes` et la vue `user_access`). Ces droits sont donnés une fois par l'administrateur de la base.
+
+---
+
+## 7. Vérifier que tout fonctionne et dépannage
+
+```bash
+curl -s https://vigie-ci.onrender.com/health      # {"status":"ok","service":"auth"}
+curl -s https://vigie-ci-1.onrender.com/health    # {"status":"ok","service":"surveillance","database":"available"}
+curl -s https://vigie-ci-1.onrender.com/api/v1/orientation/rules   # "questions" ne doit pas être vide
+```
+
+| Symptôme | Cause | Solution |
+| :--- | :--- | :--- |
+| Première connexion très lente, ou « Le serveur met du temps à répondre » | Serveur Render endormi | Attendre et réessayer. Ouvrir `/health` avant une démonstration. |
+| « Service temporairement indisponible » à l'envoi d'un signalement | Règles d'orientation vides (`pending-validation-1`) : le service 2 refuse tout signalement | Redémarrer Surveillance en mode démo (`run_orientation_demo --cloud-demo --confirm-fictitious-data`) |
+| `/health` de Surveillance en 503 | Le service ne joint pas sa base : certificat SSL introuvable, délai trop court ou mauvais mot de passe | `?sslmode=require` dans l'URL, `DB_CONNECT_TIMEOUT=20`, vérifier le mot de passe `vigie_surveillance` |
+| 404 en actualisant une page du web | Vercel ne connaît pas les adresses gérées par React | Vérifier que `vercel.json` est déployé |
+| 401 sur toutes les routes Surveillance | Jeton expiré, ou clé publique d'Auth différente de celle du service 2 | Se reconnecter ; redonner `jwt_public.pem` au service 2 |
+| 403 sur alertes ou tableau de bord | Compte ASC ou admin : ces routes sont réservées au superviseur | Utiliser `supervisor_demo` |
+| 422 à la connexion | Corps non conforme (formulaire, champ en trop, `email` au lieu de `username`) | Envoyer exactement `{"username","password"}` en JSON |
+| 429 à la connexion | 5 échecs en 5 minutes | Attendre 5 minutes |
+| Aucune alerte créée par la détection | Aucun couple localité–syndrome ne franchit le seuil | Compléter le jeu de données (foyer concentré sur un couple), puis relancer la détection |
+| Une alerte « disparaît » | Elle a changé de statut | Onglet **Toutes** ou **Validée** |
+| L'app ASC pointe vers une ancienne adresse | APK construit avant le passage au cloud | Reconstruire et réinstaller l'APK |
+
+---
+
+## 8. Exigences couvertes
+
+| Code | Exigence | Où |
+| :--- | :--- | :--- |
+| P-O1 | Formulaire de signalement en moins d'une minute | App ASC, app Flutter |
+| P-O2 | Niveau de vigilance, conduite à tenir, « Cet outil ne pose pas de diagnostic », règles consultables | Surveillance (`/orientation/rules`), apps mobiles |
+| P-O3 | Tableau de bord : par localité, courbe 30 jours, filtres syndrome, période, localité | Web superviseur |
+| P-O4 | Détection d'alerte paramétrable, justification chiffrée | Surveillance, pages Alertes et Réglages |
+| P-O5 | Valider, rejeter, clôturer avec commentaire ; historique | Web superviseur |
+| P-O6 | Messages de prévention ciblés, « Alerte dans votre zone » en tête | Web superviseur, apps mobiles |
+| P-O7 | Comptes, rôles, droits vérifiés côté serveur | Auth et Surveillance |
+| P-O8 | Au moins 300 signalements fictifs sur 45 jours et 8 localités, foyer injecté | `scripts/seed_reports.py` (Surveillance) |
+| P-B1 | Lecture à voix haute des messages et de l'orientation | App ASC |
+| P-B3 | Hors connexion avec synchronisation | App ASC, app Flutter (espace agent) |
+| P-B5 | Carte interactive colorée selon l'alerte | Web superviseur (Leaflet + OpenStreetMap, sans clé) |
+| P-B6 | Export CSV des signalements, impression / PDF du tableau de bord | Web superviseur |
+
+Non réalisés : P-B2 (assistant anti-rumeurs) et P-B4 (canal SMS/USSD simulé).
+
+---
+
+## 9. Limites connues
+
+- **Règles d'orientation fictives** : le mode démo (`DEMO-FICTIVE-2`) n'est pas validé médicalement. Sans lui, le service refuse tout signalement.
+- **Un seul syndrome par signalement** : c'est le contrat actuel de `POST /reports`.
+- **Pas de suppression définitive des messages** : le service Surveillance ne propose pas `DELETE /management/messages/{id}`. Le bouton du web affiche un message clair tant que la route n'existe pas.
+- **Pas de carte publique** : la carte du web utilise des routes réservées au superviseur. Une route publique `GET /api/v1/public/map/localities` est proposée au service Surveillance.
+- **Détection manuelle** : `DETECTION_AUTO_ENABLED=false`, il faut lancer la détection après l'arrivée de données.
+- **Fond de carte** : les tuiles OpenStreetMap demandent Internet.
+- **Hébergement gratuit** : mise en veille des serveurs Render.
+- **Positions des localités** approximatives (référentiel de démonstration).
+
+---
+
+## 10. Sécurité et données
+
+- **Aucune donnée personnelle réelle.** Le citoyen ne donne ni nom ni téléphone ; la localité est la précision la plus fine. Tous les comptes sont fictifs (`*_demo`).
+- **Mots de passe** hachés en argon2id. Le mot de passe de démonstration `VigieDemo2026!` est public **uniquement** parce que le cahier des charges demande les comptes de démonstration dans le README.
+- **Secrets jamais commités** : fichiers `.env`, mots de passe PostgreSQL (`vigie_auth`, `vigie_surveillance`), chaîne de connexion Neon, clé privée JWT (`jwt_private.pem`). Ils sont dans les variables d'environnement de Render ou dans des `.env` exclus par `.gitignore`.
+- **Droits** vérifiés côté serveur à chaque requête : rôle, district et localité du jeton. Un superviseur ne voit que son district, un ASC que sa localité.
+- **Séparation des services** : chaque service a son rôle PostgreSQL et n'écrit que dans son schéma.
+- **Prudence médicale** : aucun diagnostic, aucun médicament. Les messages de prévention sont rédigés ou validés par un superviseur.
+
+---
+
+## 11. Livrables et équipe
+
+- **Journal d'utilisation de l'IA** : `JOURNAL_IA.md` *(à ajouter à la racine)*.
+- **Fiche de synthèse (1 page)** : choix d'architecture, exigences couvertes, limites.
+- **Guide technique** : `VIGIE_CI_Guide_technique.pdf` (branche `deploy/cloud`).
+- **Équipe AURIA Nexus** :
+  - Chef d'équipe : `[Nom et Prénom]`
+  - Membre 2 : `[Nom et Prénom]`
+  - Membre 3 : `[Nom et Prénom]`
+>>>>>>> 7e4f0cc (Final)
