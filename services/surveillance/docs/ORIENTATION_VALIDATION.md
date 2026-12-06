@@ -1,5 +1,7 @@
 # Orientation : dossier à faire valider humainement
 
+**Complément Mission 08 :** voir [le dossier de propositions](ORIENTATION_RULES_PROPOSAL.md) pour les sources communautaires, pédiatriques, IITT et nationales, les questions/matrice, les limites frontend et la proposition de traçabilité. Le candidat séparé reste non activé ; ce document conserve l'historique des premières recherches.
+
 Statut au 5 décembre 2026 : **aucune règle clinique approuvée**. P-O2 est préparé techniquement mais non validé. La configuration livrée ne contient ni question active, ni règle, ni consigne basse/modérée. `POST /api/v1/reports` renvoie 503 sans insertion tant que le moteur ne peut classer la combinaison reçue. Ne pas remplacer cette indisponibilité par « low ».
 
 ## Sources consultées et proposition de travail
@@ -26,11 +28,11 @@ La consigne haute imposée est : « Rendez-vous sans attendre au centre de sant�
 - `levels`: trois `{code, label, message}`, code `low`, `moderate`, `high` ;
 - `rules`: `{priority, description, level, syndrome_codes, age_groups, answers}` ; `answers` est une conjonction non vide de booléens. Les règles sont parcourues par priorité numérique croissante ; la première concordance s'applique. Une combinaison ou un âge non couvert produit 503, jamais une classification de secours.
 
-La présence de `approval_reference` est une traçabilité de configuration, pas une certification automatique. Ne pas passer `status` à `approved` avant la validation humaine. Les règles fictives restent exclusivement dans `tests/orientation_fixture.py`.
+La présence de `approval_reference` est une traçabilité de configuration, pas une certification automatique. Ne pas passer `status` à `approved` avant la validation humaine. Les règles fictives restent dans les fixtures de tests et le kit explicite `scripts/run_orientation_demo.py` (`demo_only`), jamais dans la configuration clinique normale.
 
 ## Publication au frontend
 
-`GET /api/v1/orientation/rules` conserve les six champs du contrat. La version livrée est `pending-validation-1`, les listes actives sont vides ; l'en-tête `X-Orientation-Status` vaut `pending_validation`. Le corps n'ajoute pas de champ contractuel. Les descriptions des futures règles approuvées doivent expliciter leurs conditions puisque la projection publique contractuelle ne contient que priorité, description et niveau. Après validation, l'affichage et le moteur utilisent le même fichier/version. Le frontend doit gérer 503 et ne pas annoncer un enregistrement réussi.
+`GET /api/v1/orientation/rules` conserve les six champs du contrat. La version livrée est `pending-validation-1`, les listes actives sont vides ; l'en-tête `X-Orientation-Status` vaut `pending_validation`. Le corps n'ajoute pas de champ contractuel. Depuis la Mission 08, les descriptions publiées sont complétées automatiquement avec les conditions exécutables et triées selon la priorité du moteur. Après validation, l'affichage et le moteur utilisent le même fichier/version. Le frontend doit gérer 503 et ne pas annoncer un enregistrement réussi.
 
 ## Candidats de règles à soumettre au référent (non exécutables)
 

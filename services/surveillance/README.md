@@ -419,3 +419,36 @@ Une instance de thread par processus, plusieurs workers possibles grâce aux ver
 Les tests incluent le dataset généré, fenêtres/bornes/égalité/historique nul, réarmement, décisions concurrentes, transactions historiques, snapshots immuables, paramètres, JWT/périmètres, thread, rattrapage et dates 5/12 et 12/12. Le cluster PostgreSQL est temporaire ; les nettoyages de tests n'opèrent jamais sur vigie_ci. Aucun SQLite, aucune dépendance ajoutée.
 
 Au contrôle de cette mission, vigie_ci reste en 0001, sans Identity. Aucune migration/insertion principale réalisée. Après autorisation et dépendances backend-1, `python -m alembic upgrade head` reste la commande de migration vers 0002. Aucun changement des règles d'orientation en attente. Mission 06 : brancher dashboard/visualisations sur les métriques et périmètres existants, puis prévention selon la mission suivante, sans confondre alertes statistiques et diagnostic.
+
+## Mission 08 — orientation sanitaire P-O2
+
+Le [dossier pour le référent sanitaire](docs/ORIENTATION_RULES_PROPOSAL.md) contient les sources vérifiées, questions par syndrome/population, règles proposées, limites et procédure d'activation. Le [JSON candidat](docs/proposals/orientation.candidate.json) est séparé et `pending_validation` : aucune approbation clinique, aucune activation normale. Les niveaux faible/modéré restent sans règle clinique justifiée ; aucun classement faible implicite.
+
+Le moteur refuse les configurations incohérentes (clés, codes, niveaux, priorités, périmètres, booléens et priorités masquant un niveau supérieur). Les descriptions publiques incluent les conditions exactes, dans l'ordre exécuté, sans ajouter de champ API. Les scénarios `demo_only`, JWT RS256, dashboard/prévention et référentiels des Missions 06–07 sont conservés.
+
+La traçabilité `orientation_version` est **proposée, non déployée** : exemple nullable sans backfill dans `docs/proposals/0003_orientation_version.py.example`, hors historique Alembic. Les modèles et réponses courants sont inchangés ; les scripts de démo vérifiant exactement 0002 restent compatibles. Aucune migration nécessaire pour intégrer Mission 08 ; ne pas appliquer cet exemple sur les bases existantes sans accord. Les informations d'état DB des anciennes sections sont historiques : elles ne décrivent pas l'intégration Auth actuelle annoncée par l'équipe.
+
+Depuis le dossier du microservice, avec le venv existant :
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests/unit/test_orientation.py tests/unit/test_orientation_contract.py tests/unit/test_orientation_demo.py -q
+.\.venv\Scripts\python.exe -m scripts.test_postgresql --junitxml mission08-tests.xml
+```
+
+Le second lanceur crée son propre cluster PostgreSQL temporaire, applique les fixtures Identity uniquement dans ses bases suffixées `_test`, exécute toute la suite puis arrête/nettoie ce cluster. Il ne cible ni `vigie_ci`, ni `vigie_ci_dev`, ni `vigie_ci_demo`. Aucun SQLite. Les tests démontrent la logique logicielle et les contrats HTTP, pas la validité clinique ni une recette du frontend réel.
+
+P-O2 : infrastructure et démonstration technique disponibles ; parcours clinique complet encore soumis à validation sanitaire, résolution des limites d'âge/données manquantes et recette humaine. Le cahier officiel intégral doit être fourni pour confirmer la conformité finale ; seule sa clause P-O2 reproduite dans la demande était disponible.
+
+
+## Intégration Flutter ASC — audit de compatibilité
+
+Documents intégrés le 6 décembre 2026, à partir de l’audit du 5 décembre :
+
+- [Matrice de compatibilité et priorités P0–P3](docs/FRONTEND_ASC_COMPATIBILITY.md).
+- [Guide d’intégration : formats JSON, réseau et commandes PowerShell](docs/FRONTEND_ASC_INTEGRATION.md).
+- [Réponse technique prête à transmettre au développeur Flutter](docs/REPONSE_DEVELOPPEUR_FLUTTER_ASC.md).
+- [OpenAPI capturé lors de l’audit](docs/SURVEILLANCE_OPENAPI_ASC_AUDIT.json) et [résultats des 238 tests unitaires exécutés](docs/FRONTEND_ASC_AUDIT_TESTS.xml).
+
+Les observations réseau, CORS et le mode `demo_only` décrivent le processus observé lors de l’audit ; les confirmer avant la recette. Le fichier normal reste en attente de validation clinique. Les documents ne remplacent pas les contrats communs et n’autorisent aucune migration, ouverture des droits superviseur ou activation clinique.
+
+Adaptations minimales côté Flutter : pagination de reports, filtres contractuels, UUID réels, six tranches d’âge, valeur `unspecified`, erreurs communes et activité de la localité. Aucun statut de traitement des signalements, indice sur 100 ou endpoint de carte sanitaire n’est ajouté. La cloche ASC utilise les messages de prévention prioritaires. Préserver le jeu P-O8 (au moins 300 fictifs, 45 jours, 8 localités et un foyer).

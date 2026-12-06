@@ -1,0 +1,90 @@
+{
+  "version": "CANDIDATE-M08-1",
+  "status": "pending_validation",
+  "approval_reference": null,
+  "source_urls": [
+    "https://www.who.int/tools/triage",
+    "https://cdn.who.int/media/docs/default-source/integrated-health-services-(ihs)/csy/iitt/iitt_adult.pdf"
+  ],
+  "questions": [
+    {
+      "key": "unresponsive",
+      "label": "La personne ne réagit-elle pas quand on lui parle ?",
+      "syndrome_codes": [
+        "fever_rash",
+        "fever_cough",
+        "acute_diarrhea",
+        "fever_only"
+      ]
+    },
+    {
+      "key": "convulsions_now",
+      "label": "La personne a-t-elle des convulsions en ce moment ?",
+      "syndrome_codes": [
+        "fever_rash",
+        "fever_cough",
+        "acute_diarrhea",
+        "fever_only"
+      ]
+    }
+  ],
+  "levels": [
+    {
+      "code": "low",
+      "label": "Faible — proposition non approuvée",
+      "message": "Ce niveau ne garantit pas l’absence de danger. Si votre état vous inquiète ou change, demandez conseil à un professionnel de santé."
+    },
+    {
+      "code": "moderate",
+      "label": "Modéré — proposition non approuvée",
+      "message": "Contactez un professionnel de santé pour une évaluation de votre situation."
+    },
+    {
+      "code": "high",
+      "label": "Élevé — proposition non approuvée",
+      "message": "Rendez-vous sans attendre au centre de santé le plus proche ou appelez les secours."
+    }
+  ],
+  "rules": [
+    {
+      "priority": 10,
+      "description": "PROPOSITION NON APPROUVÉE — La personne ne réagit-elle pas quand on lui parle ?",
+      "level": "high",
+      "syndrome_codes": [
+        "fever_rash",
+        "fever_cough",
+        "acute_diarrhea",
+        "fever_only"
+      ],
+      "age_groups": [
+        "15-24",
+        "25-44",
+        "45-64",
+        "65+"
+      ],
+      "answers": {
+        "unresponsive": true
+      }
+    },
+    {
+      "priority": 20,
+      "description": "PROPOSITION NON APPROUVÉE — La personne a-t-elle des convulsions en ce moment ?",
+      "level": "high",
+      "syndrome_codes": [
+        "fever_rash",
+        "fever_cough",
+        "acute_diarrhea",
+        "fever_only"
+      ],
+      "age_groups": [
+        "15-24",
+        "25-44",
+        "45-64",
+        "65+"
+      ],
+      "answers": {
+        "convulsions_now": true
+      }
+    }
+  ]
+}
