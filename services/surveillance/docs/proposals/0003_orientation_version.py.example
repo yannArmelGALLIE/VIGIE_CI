@@ -1,0 +1,20 @@
+"""PROPOSITION NON ACTIVÉE. Ne pas copier/appliquer sans accord de déploiement.
+
+Ajout nullable compatible avec les anciennes écritures ; aucune reclassification.
+Le downgrade supprime la traçabilité future : sauvegarde et accord nécessaires.
+"""
+from alembic import op
+import sqlalchemy as sa
+
+revision = '0003_orientation_version'
+down_revision = '0002_surveillance_data'
+branch_labels = None
+depends_on = None
+
+
+def upgrade():
+    op.add_column('reports', sa.Column('orientation_version', sa.String(100), nullable=True), schema='surveillance')
+
+
+def downgrade():
+    op.drop_column('reports', 'orientation_version', schema='surveillance')

@@ -1,0 +1,1 @@
+"""VIGIE CI Surveillance Service."""
