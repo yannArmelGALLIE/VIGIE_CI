@@ -94,7 +94,6 @@ class CitizenHomeScreen extends ConsumerWidget {
                               onReport: () => AppRoutes.goReport(context),
                               onPrevention: () =>
                                   AppRoutes.goPrevention(context),
-                              onMap: () => AppRoutes.goMap(context),
                             ),
                           ),
                           const SizedBox(height: 24),
@@ -244,12 +243,10 @@ class _QuickActions extends StatelessWidget {
   const _QuickActions({
     required this.onReport,
     required this.onPrevention,
-    required this.onMap,
   });
 
   final VoidCallback onReport;
   final VoidCallback onPrevention;
-  final VoidCallback onMap;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -265,17 +262,6 @@ class _QuickActions extends StatelessWidget {
             Color(0xFFBDEBCB),
           ],
           onTap: onReport,
-        ),
-        const SizedBox(width: 8),
-        _QuickAction(
-          asset: 'quick_map',
-          label: 'Carte',
-          colors: const [
-            Color(0xFFFFFFFF),
-            Color(0xFFE1EEFF),
-            Color(0xFFC4DCFF),
-          ],
-          onTap: onMap,
         ),
         const SizedBox(width: 8),
         _QuickAction(

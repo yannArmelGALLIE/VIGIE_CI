@@ -35,7 +35,6 @@ abstract final class AppRoutes {
   static const reportForm = '/citizen/report';
   static const reportSeverity = '/citizen/report/severity';
   static const vigilance = '/citizen/report/vigilance';
-  static const citizenMap = '/citizen/map';
   static const assistant = '/citizen/assistant';
   static const preventionFeed = '/citizen/prevention';
   static const rules = '/citizen/rules';
@@ -68,8 +67,6 @@ abstract final class AppRoutes {
 
   static void goVigilance(BuildContext context, ReportResult result) =>
       context.go(vigilance, extra: result);
-
-  static void goMap(BuildContext context) => context.go(citizenMap);
 
   static void goPrevention(BuildContext context) => context.go(preventionFeed);
 
@@ -151,10 +148,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.assistant,
         builder: (context, state) => const AssistantScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.citizenMap,
-        builder: (context, state) => const CitizenMapScreen(),
       ),
       GoRoute(
         path: AppRoutes.preventionFeed,

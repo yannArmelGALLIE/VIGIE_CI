@@ -64,7 +64,6 @@ void main() {
     for (final route in [
       AppRoutes.citizenHome,
       AppRoutes.reportForm,
-      AppRoutes.citizenMap,
       AppRoutes.preventionFeed,
       AppRoutes.settings,
       AppRoutes.rules,
