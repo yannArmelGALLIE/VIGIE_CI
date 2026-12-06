@@ -452,3 +452,9 @@ Documents intégrés le 6 décembre 2026, à partir de l’audit du 5 décembre 
 Les observations réseau, CORS et le mode `demo_only` décrivent le processus observé lors de l’audit ; les confirmer avant la recette. Le fichier normal reste en attente de validation clinique. Les documents ne remplacent pas les contrats communs et n’autorisent aucune migration, ouverture des droits superviseur ou activation clinique.
 
 Adaptations minimales côté Flutter : pagination de reports, filtres contractuels, UUID réels, six tranches d’âge, valeur `unspecified`, erreurs communes et activité de la localité. Aucun statut de traitement des signalements, indice sur 100 ou endpoint de carte sanitaire n’est ajouté. La cloche ASC utilise les messages de prévention prioritaires. Préserver le jeu P-O8 (au moins 300 fictifs, 45 jours, 8 localités et un foyer).
+
+## Diagnostic Render / Neon
+
+Voir [le diagnostic sécurisé et les commandes de vérification](docs/RENDER_NEON_DIAGNOSTICS.md). Le mode `--diagnose-db` de `scripts.run_orientation_demo` contrôle la connexion et les dépendances en lecture seule, puis sort sans serveur, détection ni migration. Il conserve les garde-fous cloud et TLS `verify-full`. Les erreurs indiquent l'étape, une catégorie et SQLSTATE, sans exception brute ou secret. Les chemins relatifs de CA sont résolus depuis le dossier du service ; `sslrootcert=system` reste inchangé.
+
+`DB_CONNECT_TIMEOUT` (3 s par défaut) est le délai transmis au pilote et remplace le `connect_timeout` éventuellement présent dans l'URL. Le rapport distingue les causes reproduites localement de celles qui restent à confirmer sur Render ; aucun secret ni réglage de déploiement n'a été modifié automatiquement.

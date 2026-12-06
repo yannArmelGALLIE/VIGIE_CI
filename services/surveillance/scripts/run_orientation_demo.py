@@ -9,6 +9,7 @@ from sqlalchemy.engine import make_url
 
 from app.schemas.business import AgeGroup, VigilanceLevel
 from app.services.orientation import OrientationEngine, RuleSet
+from app.core.database_diagnostics import emit, runtime_info, safe_failure
 
 CODES = ['acute_diarrhea', 'fever_cough', 'fever_only', 'fever_rash']
 DEMO_VERSION = 'DEMO-FICTIVE-1'
@@ -93,20 +94,56 @@ def guard(settings, local_fixtures, cloud_demo=False):
     return target
 
 
-def check_database(app, target):
+def check_database(app, target, progress=None):
+    def step(name):
+        if progress is not None:
+            progress(name)
+    step('db_connect')
     with app.state.database.engine.connect() as conn, conn.begin():
+        step('db_read_only')
         conn.execute(text('SET TRANSACTION READ ONLY'))
+        step('db_destination_and_role')
         actual = conn.execute(text('SELECT current_database(), current_user')).one()
         if tuple(actual) != (target, 'vigie_surveillance'):
             raise ValueError('Destination réelle non autorisée.')
+        step('db_migration')
         rev = conn.execute(text('SELECT version_num FROM surveillance.alembic_version_surveillance')).scalar_one()
         if rev != '0002_surveillance_data':
             raise ValueError('Migration 0002 requise.')
         for name in ('identity.user_access', 'identity.localities', 'identity.syndromes', 'surveillance.reports'):
+            step('db_dependency_' + name.replace('.', '_'))
             if conn.execute(text('SELECT to_regclass(:name)'), {'name': name}).scalar_one() is None:
                 raise ValueError('Dépendance manquante.')
             # Les noms sont des constantes internes, jamais des entrées utilisateur.
             conn.execute(text(f'SELECT * FROM {name} LIMIT 0'))
+        step('db_client_tls')
+        # Neon termine TLS au proxy : pg_stat_ssl décrit l'autre segment.
+        tls = bool(conn.connection.driver_connection.pgconn.ssl_in_use)
+        if app.state.database.engine.url.query.get('sslmode') == 'verify-full' and not tls:
+            raise ValueError('TLS client requis.')
+        emit('database_checks_passed', migration='0002_surveillance_data', client_tls=tls,
+             transaction_read_only=conn.scalar(text('SHOW transaction_read_only')) == 'on')
+
+
+def audit_permissions(app, progress):
+    """Métadonnées seulement ; aucune lecture de données métier ou de hash."""
+    progress('db_permissions_inventory')
+    names = ('identity.users', 'identity.districts', 'identity.localities',
+             'identity.syndromes', 'identity.user_access', 'surveillance.reports',
+             'surveillance.alerts', 'surveillance.alert_history', 'surveillance.alert_settings',
+             'surveillance.alert_detection_state', 'surveillance.prevention_messages',
+             'surveillance.message_localities')
+    with app.state.database.engine.connect() as conn, conn.begin():
+        conn.execute(text('SET TRANSACTION READ ONLY'))
+        for name in names:
+            exists = conn.scalar(text('SELECT to_regclass(:name) IS NOT NULL'), {'name': name})
+            rights = {}
+            if exists:
+                for privilege in ('SELECT', 'INSERT', 'UPDATE', 'DELETE'):
+                    rights[privilege.lower()] = conn.scalar(text(
+                        'SELECT has_table_privilege(current_user,:name,:privilege)'),
+                        {'name': name, 'privilege': privilege})
+            emit('database_object_permissions', object=name, exists=exists, **rights)
 
 
 def main():
@@ -117,22 +154,40 @@ def main():
     parser.add_argument('--confirm-fictitious-data', action='store_true', required=True, help='Confirme une base et des utilisateurs entièrement fictifs.')
     parser.add_argument('--lan', action='store_true', help='Écoute réseau ; uniquement réseau de confiance, pare-feu limité aux coéquipiers et frontend marqué simulation.')
     parser.add_argument('--auto', action='store_true', help='Active la détection automatique uniquement dans cette base.')
+    parser.add_argument('--diagnose-db', action='store_true', help='Vérification DB en lecture seule puis sortie ; aucun serveur ni moteur de détection lancé.')
     args = parser.parse_args()
+    stage = 'configuration'
+    app = None
+    def progress(name):
+        nonlocal stage
+        stage = name
+        emit('startup_stage', stage=stage)
     try:
         import uvicorn
         from app.core.config import Settings
         from app.core.logging import logging_config
         from app.main import create_app
+        if args.diagnose_db and args.local_fixtures:
+            # Le kit local peut générer des clés ; ne jamais l'appeler en diagnostic.
+            raise ValueError('Diagnostic : fournir la configuration existante sans kit local.')
         if args.local_fixtures:
             from dev_local.dev import environment, settings_for, verify_db
             _, env = environment(args.auto)
             verify_db(env, migrated=True)
             settings = settings_for(env)
         else:
-            settings = Settings(detection_auto_enabled=args.auto)
+            settings = Settings(detection_auto_enabled=args.auto and not args.diagnose_db)
+        progress('simulation_guard')
         target = guard(settings, args.local_fixtures, args.cloud_demo)
+        progress('app_configuration')
         app = create_app(settings)
-        check_database(app, target)
+        emit('database_runtime', **runtime_info(settings, app.state.database.engine))
+        check_database(app, target, progress)
+        if args.diagnose_db:
+            audit_permissions(app, progress)
+            emit('database_diagnostic_complete', startup_checks_passed=True, automatic_detection_started=False)
+            return 0
+        progress('demo_configuration')
         app.state.orientation = demo_engine()
         app.title = 'VIGIE CI — SIMULATION NON CLINIQUE'
         app.description = DEMO_NOTICE
@@ -145,6 +200,7 @@ def main():
             return response
 
         print(f'SIMULATION NON CLINIQUE — {target} — aucun conseil médical. Données fictives uniquement.', flush=True)
+        progress('uvicorn_start')
         uvicorn.run(app, host='0.0.0.0' if args.lan else '127.0.0.1',
                     port=settings.surveillance_port, log_config=logging_config(), access_log=False)
         return 0
@@ -152,8 +208,11 @@ def main():
         return 130
     except Exception as exc:
         # N'afficher ni l'URL de connexion, ni un token, ni les détails SQL.
-        print(f'Démarrage refusé ({type(exc).__name__}). Vérifier base fictive, rôle, clés et migrations. Aucun secret affiché.', file=sys.stderr)
+        emit('startup_failed', stage=stage, **safe_failure(exc))
         return 1
+    finally:
+        if app is not None:
+            app.state.database.engine.dispose()
 
 
 if __name__ == '__main__':

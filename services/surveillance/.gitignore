@@ -9,4 +9,6 @@ __pycache__/
 htmlcov/
 keys/
 *.pem
+# Bundle CA public (aucune clé privée) : doit être présent dans l'image Render pour verify-full.
+!certs/neon-ca.pem
 *.log
