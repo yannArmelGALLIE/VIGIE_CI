@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { errorText } from '../api'
+import { errorText, wakeServers } from '../api'
 import { Eye, EyeOff, Moon, Sun } from 'lucide-react-native'
 import { BrandLogo } from '../Logo'
 import { Appear } from '../motion'
@@ -21,6 +21,9 @@ export function LoginScreen() {
   const [focus, setFocus] = useState<'user' | 'pass' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+
+  // Les serveurs démarrent pendant que l'ASC saisit ses identifiants.
+  useEffect(() => { wakeServers() }, [])
 
   async function submit() {
     if (!username.trim() || !password) {

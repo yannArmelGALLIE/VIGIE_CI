@@ -95,6 +95,13 @@ let onUnauthorized: (() => void) | null = null
 export const setToken = (t: string | null) => { token = t }
 export const setUnauthorizedHandler = (fn: (() => void) | null) => { onUnauthorized = fn }
 
+const REQUEST_TIMEOUT_MS = 60_000
+
+/** Réveille les deux services dès l'ouverture de l'app (réponse ignorée). */
+export function wakeServers() {
+  for (const base of [AUTH_URL, SURVEILLANCE_URL]) fetch(`${base}/health`).catch(() => {})
+}
+
 type Query = Record<string, string | number | undefined>
 
 async function request<T>(base: string, path: string, opts: { method?: string; body?: unknown; query?: Query } = {}): Promise<T> {
@@ -107,7 +114,8 @@ async function request<T>(base: string, path: string, opts: { method?: string; b
   if (token) headers.Authorization = `Bearer ${token}`
 
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), 15000)
+  // Les serveurs Render gratuits s'endorment : le premier appel peut prendre ~50 s.
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
   let res: Response
   try {
     res = await fetch(`${base}/api/v1${path}${qs ? `?${qs}` : ''}`, {
@@ -117,6 +125,9 @@ async function request<T>(base: string, path: string, opts: { method?: string; b
       signal: controller.signal,
     })
   } catch {
+    if (controller.signal.aborted) {
+      throw new ApiError(0, 'TIMEOUT', 'Le serveur met du temps à répondre (il se réveille peut-être). Réessayez dans quelques secondes.')
+    }
     throw new ApiError(0, 'NETWORK', 'Connexion impossible. Vérifiez le réseau et réessayez.')
   } finally {
     clearTimeout(timer)
