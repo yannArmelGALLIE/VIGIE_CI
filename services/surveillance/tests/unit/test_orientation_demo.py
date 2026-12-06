@@ -9,18 +9,24 @@ from app.services.orientation import RuleSet, OrientationEngine
 from scripts.run_orientation_demo import demo_engine, guard, CODES
 
 
-@pytest.mark.parametrize('high,moderate,expected', [(False, False, 'low'), (False, True, 'moderate'), (True, False, 'high'), (True, True, 'high')])
-def test_scenarios(high, moderate, expected):
+@pytest.mark.parametrize('breathing,weakness,convulsions,expected', [
+    (False, False, False, 'low'), (True, False, False, 'moderate'), (False, True, False, 'moderate'),
+    (False, False, True, 'high'), (True, True, False, 'high'), (True, False, True, 'high'),
+    (False, True, True, 'high'), (True, True, True, 'high')])
+def test_scenarios(breathing, weakness, convulsions, expected):
     engine = demo_engine()
+    answers = {'difficulty_breathing': breathing, 'extreme_weakness': weakness, 'convulsions': convulsions}
     for code in CODES:
-        level, message = engine.evaluate(code, {'demo_fictif': True, 'demo_niveau_eleve': high, 'demo_niveau_modere': moderate}, '25-44')
+        level, message = engine.evaluate(code, answers, '25-44')
         assert level == expected
-        assert 'SIMULATION' in message
+        assert message and 'simulation' not in message.lower()
 
 
-def test_ack_required():
+@pytest.mark.parametrize('answers', [{}, {'difficulty_breathing': True}, {'difficulty_breathing': True, 'extreme_weakness': False, 'convulsions': 1},
+                                     {'difficulty_breathing': False, 'extreme_weakness': False, 'convulsions': False, 'demo_fictif': True}])
+def test_incomplete_or_foreign_answers_rejected(answers):
     with pytest.raises(HTTPException) as exc:
-        demo_engine().evaluate(CODES[0], {'demo_fictif': False, 'demo_niveau_eleve': False, 'demo_niveau_modere': False}, '25-44')
+        demo_engine().evaluate(CODES[0], answers, '25-44')
     assert exc.value.status_code == 422
 
 
@@ -31,7 +37,15 @@ def test_public_contract_and_no_approval():
     response = TestClient(app).get('/api/v1/orientation/rules')
     assert response.status_code == 200
     assert response.headers['X-Orientation-Status'] == 'demo_only'
-    assert 'SIMULATION' in response.json()['disclaimer']
+    body = response.json()
+    assert body['disclaimer'].startswith('Cet outil ne pose pas de diagnostic.')
+    assert 'simulation' not in response.text.lower()
+    assert [(q['key'], q['label']) for q in body['questions']] == [
+        ('difficulty_breathing', 'La personne a-t-elle du mal à respirer ?'),
+        ('extreme_weakness', 'Est-elle très faible ou ne peut-elle plus se lever ?'),
+        ('convulsions', 'A-t-elle eu des convulsions ou perdu connaissance ?')]
+    assert all(q['syndrome_codes'] == CODES for q in body['questions'])
+    assert {l['code']: l['message'] for l in body['levels']}['high'] == 'Rendez-vous sans attendre au centre de santé le plus proche ou appelez les secours.'
     assert set(response.json()) == {'version', 'source_urls', 'questions', 'levels', 'rules', 'disclaimer'}
     assert app.state.orientation.config.approval_reference is None
     with pytest.raises(ValueError):

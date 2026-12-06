@@ -12,18 +12,41 @@ from app.services.orientation import OrientationEngine, RuleSet
 from app.core.database_diagnostics import emit, runtime_info, safe_failure
 
 CODES = ['acute_diarrhea', 'fever_cough', 'fever_only', 'fever_rash']
-DEMO_VERSION = 'DEMO-FICTIVE-1'
+DEMO_VERSION = 'DEMO-FICTIVE-2'
 # Destination cloud explicitement autorisee, reservee aux donnees fictives.
 CLOUD_DEMO_HOST = 'ep-raspy-rain-bepbfta4.c-9.us-east-2.aws.neon.tech'
 CLOUD_DEMO_DATABASE = 'vigie_ci_db'
 CLOUD_QUERY_KEYS = {'sslmode', 'sslrootcert', 'channel_binding', 'connect_timeout'}
-DEMO_NOTICE = ('SIMULATION — données fictives uniquement. Aucun niveau ni message '
-               'ne constitue une évaluation sanitaire. Cet outil ne pose pas de diagnostic.')
-KEYS = {'demo_fictif', 'demo_niveau_eleve', 'demo_niveau_modere'}
+# Même mention que POST /reports, suivie d'une précision discrète (cahier des charges).
+DEMO_NOTICE = "Cet outil ne pose pas de diagnostic. Données d'essai."
+# Libellés alignés mot pour mot sur l'application (maquette validée).
+QUESTIONS = (
+    ('difficulty_breathing', 'La personne a-t-elle du mal à respirer ?'),
+    ('extreme_weakness', 'Est-elle très faible ou ne peut-elle plus se lever ?'),
+    ('convulsions', 'A-t-elle eu des convulsions ou perdu connaissance ?'),
+)
+KEYS = {k for k, _ in QUESTIONS}
+LEVELS = {
+    'low': ('Faible', "Surveillez l'état de la personne, faites-la boire régulièrement et laissez-la se reposer. "
+                      "Si un signe de danger apparaît ou si les symptômes durent plus de deux jours, consultez un centre de santé."),
+    'moderate': ('Modéré', "Faites examiner la personne aujourd'hui même dans un centre de santé. "
+                           "Si son état s'aggrave, rendez-vous sans attendre au centre de santé le plus proche ou appelez les secours."),
+    'high': ('Élevé', 'Rendez-vous sans attendre au centre de santé le plus proche ou appelez les secours.'),
+}
+# Signes de danger généraux servant de scénario de démonstration, pas de critères cliniques validés.
+# Première règle correspondante par priorité : convulsions ou au moins deux « oui » -> high ;
+# un seul « oui » -> moderate ; aucun -> low. Toutes les combinaisons sont couvertes.
+PATTERNS = (
+    ('high', 'Convulsions ou perte de connaissance signalées.', {'convulsions': True}),
+    ('high', 'Difficulté à respirer et grande faiblesse signalées ensemble.', {'difficulty_breathing': True, 'extreme_weakness': True}),
+    ('moderate', 'Difficulté à respirer signalée.', {'difficulty_breathing': True}),
+    ('moderate', 'Grande faiblesse signalée.', {'extreme_weakness': True}),
+    ('low', 'Aucun signe de danger signalé.', {'difficulty_breathing': False, 'extreme_weakness': False, 'convulsions': False}),
+)
 
 
 class DemoRuleSet(RuleSet):
-    # Un statut distinct : aucune fausse validation clinique.
+    # Un statut distinct : aucune fausse validation clinique (X-Orientation-Status: demo_only).
     status: Literal['demo_only'] = 'demo_only'
 
 
@@ -31,10 +54,9 @@ class DemoOrientation(OrientationEngine):
     def evaluate(self, syndrome, answers, age_group):
         if syndrome not in CODES or age_group not in set(AgeGroup):
             raise HTTPException(503)
-        if (set(answers) != KEYS or any(type(v) is not bool for v in answers.values())
-                or answers['demo_fictif'] is not True):
+        # Le client répond explicitement aux trois questions affichées ; le serveur décide seul du niveau.
+        if set(answers) != KEYS or any(type(v) is not bool for v in answers.values()):
             raise HTTPException(422)
-        # Deux sélecteurs de scénario, PAS des signes ou questions cliniques.
         for rule in sorted(self.config.rules, key=lambda r: r.priority):
             if all(answers[k] == v for k, v in rule.answers.items()):
                 return rule.level, next(l.message for l in self.config.levels if l.code == rule.level)
@@ -47,26 +69,13 @@ class DemoOrientation(OrientationEngine):
 
 
 def demo_engine():
-    questions = [
-        ('demo_fictif', 'SIMULATION : je confirme que ce signalement est entièrement fictif.'),
-        ('demo_niveau_eleve', 'SIMULATION : sélectionner le scénario technique « élevé » ?'),
-        ('demo_niveau_modere', 'SIMULATION : sélectionner le scénario technique « modéré » ? (si élevé = non)'),
-    ]
-    labels = {'low': 'faible', 'moderate': 'modéré', 'high': 'élevé'}
-    patterns = [
-        ('high', {'demo_fictif': True, 'demo_niveau_eleve': True}),
-        ('moderate', {'demo_fictif': True, 'demo_niveau_eleve': False, 'demo_niveau_modere': True}),
-        ('low', {'demo_fictif': True, 'demo_niveau_eleve': False, 'demo_niveau_modere': False}),
-    ]
     config = DemoRuleSet(
         version=DEMO_VERSION, status='demo_only', approval_reference=None, source_urls=[],
-        questions=[dict(key=k, label=label, syndrome_codes=CODES) for k,label in questions],
-        levels=[dict(code=code, label='SIMULATION — ' + labels[code],
-                     message='SIMULATION — scénario ' + labels[code] + '. Aucun conseil médical ; aucune conclusion sur votre santé.')
-                for code in ('low', 'moderate', 'high')],
-        rules=[dict(priority=i, description='Sélecteur de scénario FICTIF : ' + labels[code],
-                    level=code, syndrome_codes=CODES, age_groups=list(AgeGroup), answers=answers)
-               for i,(code, answers) in enumerate(patterns, 1)],
+        questions=[dict(key=k, label=label, syndrome_codes=CODES) for k, label in QUESTIONS],
+        levels=[dict(code=code, label=label, message=message) for code, (label, message) in LEVELS.items()],
+        rules=[dict(priority=i, description=description, level=code, syndrome_codes=CODES,
+                    age_groups=list(AgeGroup), answers=answers)
+               for i, (code, description, answers) in enumerate(PATTERNS, 1)],
     )
     return DemoOrientation(config)
 
