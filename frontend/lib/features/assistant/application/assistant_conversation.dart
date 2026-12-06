@@ -1,8 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../citizen/application/citizen_session.dart';
 import '../../prevention/data/prevention_models.dart';
-import '../../prevention/data/prevention_repository.dart';
+import '../../prevention/application/zone_messages.dart';
 import 'assistant_engine.dart';
 
 /// Un échange : la question posée, et ce que les documents validés
@@ -27,16 +26,9 @@ class AssistantTurn {
 
 /// Documents validés disponibles : les messages de prévention publiés pour
 /// la localité choisie. Rien d'autre n'alimente l'assistant.
-final assistantCorpusProvider = FutureProvider<List<PreventionMessage>>((
-  ref,
-) async {
-  final locality = ref.watch(selectedLocalityProvider);
-  if (locality == null) return const <PreventionMessage>[];
-  final page = await ref
-      .watch(preventionRepositoryProvider)
-      .getPublishedMessages(localityId: locality.id);
-  return page.items;
-}, retry: (_, _) => null);
+final assistantCorpusProvider = Provider<AsyncValue<List<PreventionMessage>>>(
+  (ref) => ref.watch(zoneMessagesProvider),
+);
 
 /// La conversation reste en mémoire tant que l'application tourne : passer
 /// sur un autre onglet puis revenir ne l'efface pas.

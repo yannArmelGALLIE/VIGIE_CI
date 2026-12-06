@@ -6,6 +6,7 @@ import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
 import '../../../core/offline/local_store.dart';
 import '../../../core/router/app_router.dart';
+import '../../prevention/application/zone_messages.dart';
 import '../../prevention/data/prevention_models.dart';
 import '../application/assistant_conversation.dart';
 import '../application/assistant_engine.dart';
@@ -118,6 +119,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             ),
             VigieHomeNav(
               current: VigieHomeTab.assistant,
+              alerts: ref.watch(unreadCountProvider),
               onHome: () => AppRoutes.goCitizenHome(context),
               onAssistant: () {},
               onReport: () => AppRoutes.goReport(context),

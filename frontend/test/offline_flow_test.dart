@@ -82,7 +82,7 @@ void main() {
     // ignore: avoid_print
     // Pas d'écran de vigilance : aucun niveau n'a été calculé par personne.
     expect(find.text('Enregistré sur cet appareil'), findsOneWidget);
-    expect(find.textContaining('retour du réseau'), findsWidgets);
+    expect(find.textContaining('dès que le service répondra'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 

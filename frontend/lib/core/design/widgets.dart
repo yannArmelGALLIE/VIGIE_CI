@@ -366,8 +366,12 @@ class VigieHomeNav extends StatelessWidget {
     required this.onAlerts,
     required this.onProfile,
     this.current = VigieHomeTab.home,
+    this.alerts = 0,
     super.key,
   });
+
+  /// Nombre de messages non lus : la pastille ne s'allume que s'il y en a.
+  final int alerts;
 
   /// Onglet affiché, pour que la barre montre où l'on se trouve.
   final VigieHomeTab current;
@@ -482,7 +486,6 @@ class VigieHomeNav extends StatelessWidget {
                     label: 'Assistant',
                     onTap: onAssistant,
                     active: current == VigieHomeTab.assistant,
-                    badge: true,
                     semanticLabel: 'Assistant VIGIE : questions sur la santé et les rumeurs',
                   ),
                   Expanded(
@@ -516,6 +519,10 @@ class VigieHomeNav extends StatelessWidget {
                     label: 'Alertes',
                     onTap: onAlerts,
                     active: current == VigieHomeTab.alerts,
+                    badge: alerts > 0,
+                    semanticLabel: alerts > 0
+                        ? 'Alertes, $alerts nouveau message'
+                        : 'Alertes',
                   ),
                   _item(
                     paths: VigiePaths.user,

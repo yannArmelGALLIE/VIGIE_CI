@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/router/app_router.dart';
 import '../features/asc/offline/report_queue.dart';
+import '../features/prevention/application/zone_messages.dart';
 import '../core/theme/app_theme.dart';
 import 'mobile_preview_shell.dart';
 
@@ -19,7 +20,12 @@ class _VigieAppState extends ConsumerState<VigieApp> {
   /// Le retour de l'application au premier plan est le meilleur moment pour
   /// réessayer : c'est souvent là que le réseau est revenu.
   late final AppLifecycleListener _lifecycle = AppLifecycleListener(
-    onResume: () => unawaited(ref.read(reportQueueProvider.notifier).flush()),
+    onResume: () {
+      unawaited(ref.read(reportQueueProvider.notifier).flush());
+      // Au retour à l'écran, on relit les messages : c'est souvent là
+      // qu'on découvre ce qui a été publié entre-temps.
+      ref.read(messagePollerProvider).refresh();
+    },
   );
 
   @override
@@ -27,9 +33,10 @@ class _VigieAppState extends ConsumerState<VigieApp> {
     super.initState();
     _lifecycle;
     // Au démarrage : ce qui attendait depuis la dernière fois repart.
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => unawaited(ref.read(reportQueueProvider.notifier).flush()),
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(ref.read(reportQueueProvider.notifier).flush());
+      ref.read(messagePollerProvider).start();
+    });
   }
 
   @override

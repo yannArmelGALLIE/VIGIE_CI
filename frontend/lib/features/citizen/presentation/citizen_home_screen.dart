@@ -6,6 +6,7 @@ import '../../../core/design/stroke_icon.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
 import '../../../core/router/app_router.dart';
+import '../../prevention/application/zone_messages.dart';
 import '../application/citizen_session.dart';
 import '../data/locality.dart';
 import 'widgets/ci_map.dart';
@@ -114,6 +115,7 @@ class CitizenHomeScreen extends ConsumerWidget {
                   VigieHomeNav(
                     onHome: () {},
                     onAssistant: () => AppRoutes.goAssistant(context),
+                    alerts: ref.watch(unreadCountProvider),
                     onReport: () => AppRoutes.goReport(context),
                     onAlerts: () => AppRoutes.goPrevention(context),
                     onProfile: () => AppRoutes.goSettings(context),

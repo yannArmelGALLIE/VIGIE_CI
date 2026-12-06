@@ -56,8 +56,9 @@ class AscSavedScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 10),
               Text(
-                'Vous êtes hors ligne. Le signalement est gardé en entier : '
-                'vous n\'aurez rien à ressaisir.',
+                'Le service n\'a pas pu l\'enregistrer tout de suite. Le '
+                'signalement est gardé en entier : vous n\'aurez rien à '
+                'ressaisir.',
                 style: vigieText(
                   family: VigieFonts.app,
                   size: 15.5,
@@ -79,9 +80,10 @@ class AscSavedScreen extends ConsumerWidget {
                     Expanded(
                       child: Text(
                         pending <= 1
-                            ? 'Il partira tout seul dès le retour du réseau.'
-                            : '$pending signalements attendent le retour du '
-                                  'réseau. Ils partiront tout seuls.',
+                            ? 'Il partira tout seul dès que le service '
+                                  'répondra.'
+                            : '$pending signalements attendent. Ils partiront '
+                                  'tout seuls dès que le service répondra.',
                         style: vigieText(
                           family: VigieFonts.app,
                           size: 14,

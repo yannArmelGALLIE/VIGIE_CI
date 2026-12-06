@@ -5,6 +5,7 @@ import '../../../core/design/stroke_icon.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
 import '../../../core/router/app_router.dart';
+import '../application/zone_messages.dart';
 import '../../citizen/application/citizen_session.dart';
 import '../../reports/data/report_models.dart';
 import '../../reports/data/report_repository.dart';
@@ -92,6 +93,17 @@ class _PreventionFeedScreenState extends ConsumerState<PreventionFeedScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Ouvrir la liste vaut lecture : la cloche s'éteint.
+    // Ouvrir la liste vaut lecture : la cloche s'éteint. On se sert des
+    // messages déjà chargés par l'écran, sans redemander la page au service.
+    if (_messages.isNotEmpty) {
+      Future.microtask(
+        () => ref
+            .read(seenMessagesProvider.notifier)
+            .markSeen(_messages.map((item) => item.id)),
+      );
+    }
+
     final locality = ref.watch(selectedLocalityProvider);
     if (locality == null) return const SizedBox.shrink();
 

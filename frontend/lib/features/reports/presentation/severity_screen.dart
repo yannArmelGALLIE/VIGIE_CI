@@ -113,12 +113,19 @@ class _SeverityScreenState extends ConsumerState<SeverityScreen> {
         AppRoutes.goVigilance(context, result);
       }
     } on Object catch (error) {
-      // Panne de réseau côté agent : le signalement est gardé sur
-      // l'appareil plutôt que perdu. Un refus du serveur, lui, reste une
-      // erreur à corriger : on ne met pas en file ce qu'il a déjà rejeté.
-      final offline = ApiError.statusOf(error) == null;
+      // Le signalement est gardé sur l'appareil chaque fois qu'un nouvel
+      // essai a une chance d'aboutir : pas de réseau, service momentanément
+      // indisponible (503), trop de requêtes (429), délai dépassé (408).
+      // Le contrat garantit qu'un 503 n'insère rien, donc réessayer ne crée
+      // pas de doublon — et la clé d'idempotence couvre le reste.
+      //
+      // Un refus de fond, lui, reste une erreur à corriger : on ne met pas
+      // en file ce que le serveur a déjà rejeté sur le fond (422, 403…).
+      final status = ApiError.statusOf(error);
+      final retryable =
+          status == null || status == 503 || status == 429 || status == 408;
       final user = ref.read(ascSessionProvider).user;
-      if (widget.professional && offline && user != null) {
+      if (widget.professional && retryable && user != null) {
         await ref
             .read(reportQueueProvider.notifier)
             .enqueue(

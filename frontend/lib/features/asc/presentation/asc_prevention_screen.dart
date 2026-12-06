@@ -6,6 +6,7 @@ import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
 import '../../../core/design/stroke_icon.dart';
 import '../../../core/router/app_router.dart';
+import '../../prevention/application/zone_messages.dart';
 import '../../prevention/data/prevention_models.dart';
 import '../../prevention/data/prevention_repository.dart';
 import '../application/asc_session.dart';
@@ -41,7 +42,20 @@ class _AscPreventionScreenState extends ConsumerState<AscPreventionScreen> {
   void _retry() => setState(() => _messages = _load());
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) {
+    // Ouvrir la liste vaut lecture : la cloche de l'accueil s'éteint.
+    final published = ref.watch(zoneMessagesProvider).value;
+    if (published != null && published.isNotEmpty) {
+      // Après la construction : on ne touche pas à un état pendant qu'on
+      // dessine.
+      Future.microtask(
+        () => ref
+            .read(seenMessagesProvider.notifier)
+            .markSeen(published.map((item) => item.id)),
+      );
+    }
+
+    return Scaffold(
     backgroundColor: VigieColors.surface,
     body: SafeArea(
       bottom: false,
@@ -110,7 +124,8 @@ class _AscPreventionScreenState extends ConsumerState<AscPreventionScreen> {
         ],
       ),
     ),
-  );
+    );
+  }
 }
 
 class _MessageCard extends StatelessWidget {

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -31,89 +33,108 @@ class WelcomeScreen extends StatelessWidget {
     backgroundColor: Colors.white,
     body: LayoutBuilder(
       builder: (context, constraints) {
-        final s = constraints.maxWidth / designWidth;
+        // L'écran est dessiné en positions absolues sur une planche de
+        // 390 × 845. On s'adapte donc à la dimension la plus contraignante :
+        // sur un écran plus court — le navigateur d'un téléphone, qui garde
+        // ses barres — se caler sur la largeur ferait déborder la planche et
+        // le texte passerait sur l'illustration.
+        final s = math.min(
+          constraints.maxWidth / designWidth,
+          constraints.maxHeight / designHeight,
+        );
 
-        return Stack(
-          fit: StackFit.expand,
-          children: [
-            CustomPaint(painter: _SplashBackground(s)),
-            // En-tête : logotype et slogan, sans aucune identité officielle.
-            Positioned(top: 62 * s, left: 0, right: 0, child: _Wordmark(s)),
-            Positioned(
-              top: 118 * s,
-              left: 0,
-              right: 0,
-              child: Text(
-                'Surveillons. Alertons. Protégeons.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: VigieFonts.app,
-                  fontSize: 11.5 * s,
-                  height: 1.0,
-                  fontWeight: FontWeight.w700,
-                  color: navy,
-                ),
-              ),
-            ),
-            // Illustration : la soignante dans la carte de Côte d'Ivoire.
-            Positioned(
-              top: 193.6 * s,
-              left: 20 * s,
-              width: 364 * s,
-              child: Image.asset(
-                'assets/images/hero_vigie_ci.png',
-                fit: BoxFit.fitWidth,
-                semanticLabel:
-                    'Une soignante consulte VIGIE CI sur son téléphone, dans '
-                    'un village de Côte d’Ivoire',
-              ),
-            ),
-            // Bloc d'action, ancré en bas.
-            Positioned(
-              bottom: 204.6 * s,
-              left: 0,
-              right: 0,
-              child: Text.rich(
-                TextSpan(
-                  children: [
-                    const TextSpan(
-                      text:
-                          'Plateforme intelligente\n'
-                          'de surveillance sanitaire\n',
+        return Center(
+          child: SizedBox(
+            width: designWidth * s,
+            height: designHeight * s,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                CustomPaint(painter: _SplashBackground(s)),
+                // En-tête : logotype et slogan, sans aucune identité officielle.
+                Positioned(top: 62 * s, left: 0, right: 0, child: _Wordmark(s)),
+                Positioned(
+                  top: 118 * s,
+                  left: 0,
+                  right: 0,
+                  child: Text(
+                    'Surveillons. Alertons. Protégeons.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontFamily: VigieFonts.app,
+                      fontSize: 11.5 * s,
+                      height: 1.0,
+                      fontWeight: FontWeight.w700,
+                      color: navy,
                     ),
+                  ),
+                ),
+                // Illustration : la soignante dans la carte de Côte d'Ivoire.
+                Positioned(
+                  top: 193.6 * s,
+                  left: 20 * s,
+                  width: 364 * s,
+                  child: Image.asset(
+                    'assets/images/hero_vigie_ci.png',
+                    fit: BoxFit.fitWidth,
+                    semanticLabel:
+                        'Une soignante consulte VIGIE CI sur son téléphone, dans '
+                        'un village de Côte d’Ivoire',
+                  ),
+                ),
+                // Bloc d'action, ancré en bas.
+                Positioned(
+                  bottom: 204.6 * s,
+                  left: 0,
+                  right: 0,
+                  child: Text.rich(
                     TextSpan(
-                      text: 'et d’alerte précoce',
-                      style: TextStyle(color: greenBright),
+                      children: [
+                        const TextSpan(
+                          text:
+                              'Plateforme intelligente\n'
+                              'de surveillance sanitaire\n',
+                        ),
+                        TextSpan(
+                          text: 'et d’alerte précoce',
+                          style: TextStyle(color: greenBright),
+                        ),
+                      ],
                     ),
-                  ],
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontFamily: VigieFonts.app,
+                      fontSize: 19.7 * s,
+                      height: 1.16,
+                      fontWeight: FontWeight.w700,
+                      color: navy,
+                    ),
+                  ),
                 ),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: VigieFonts.app,
-                  fontSize: 19.7 * s,
-                  height: 1.16,
-                  fontWeight: FontWeight.w700,
-                  color: navy,
+                Positioned(
+                  bottom: 126.3 * s,
+                  left: 24.5 * s,
+                  right: 24.5 * s,
+                  child: _StartButton(
+                    scale: s,
+                    onPressed: () => context.go(AppRoutes.selectSpace),
+                  ),
                 ),
-              ),
+                Positioned(
+                  bottom: 95.7 * s,
+                  left: 0,
+                  right: 0,
+                  child: _Dots(s),
+                ),
+                Positioned(
+                  bottom: 50.8 * s,
+                  left: 24.3 * s,
+                  right: 24.3 * s,
+                  child: _Footer(s),
+                ),
+              ],
             ),
-            Positioned(
-              bottom: 126.3 * s,
-              left: 24.5 * s,
-              right: 24.5 * s,
-              child: _StartButton(
-                scale: s,
-                onPressed: () => context.go(AppRoutes.selectSpace),
-              ),
-            ),
-            Positioned(bottom: 95.7 * s, left: 0, right: 0, child: _Dots(s)),
-            Positioned(
-              bottom: 50.8 * s,
-              left: 24.3 * s,
-              right: 24.3 * s,
-              child: _Footer(s),
-            ),
-          ],
+          ),
         );
       },
     ),

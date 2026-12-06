@@ -165,8 +165,9 @@ class _AscReportsScreenState extends ConsumerState<AscReportsScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
               child: PendingBanner(
-                onOpen: () =>
-                    ref.read(reportQueueProvider.notifier).flush(),
+                onOpen: () => ref
+                    .read(reportQueueProvider.notifier)
+                    .flush(force: true),
               ),
             ),
             Expanded(
@@ -187,7 +188,9 @@ class _AscReportsScreenState extends ConsumerState<AscReportsScreen> {
                   empty: value.isEmpty,
                   onRefresh: () async {
                     ref.invalidate(ascReportsProvider);
-                    await ref.read(reportQueueProvider.notifier).flush();
+                    await ref
+                        .read(reportQueueProvider.notifier)
+                        .flush(force: true);
                   },
                   onRetry: (id) =>
                       ref.read(reportQueueProvider.notifier).retry(id),

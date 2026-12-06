@@ -100,8 +100,9 @@ class PendingBanner extends ConsumerWidget {
                 Semantics(
                   button: true,
                   child: GestureDetector(
-                    onTap: () =>
-                        ref.read(reportQueueProvider.notifier).flush(),
+                    onTap: () => ref
+                        .read(reportQueueProvider.notifier)
+                        .flush(force: true),
                     behavior: HitTestBehavior.opaque,
                     child: Container(
                       padding: const EdgeInsets.symmetric(

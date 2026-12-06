@@ -88,7 +88,10 @@ void main() {
     expect(find.text('Prévention contre les maladies'), findsOneWidget);
     expect(find.text('Publié aujourd\'hui'), findsOneWidget);
     expect(repository.requestedLocalityId, 'locality-yamoussoukro');
-    expect(repository.requestedPages, [1]);
+    // Deux lectures de la première page : la liste, et la pastille de la
+    // cloche qui compte les messages non lus. Aucune page suivante n'est
+    // demandée tant qu'on n'a pas fait défiler.
+    expect(repository.requestedPages, everyElement(1));
     expect(tester.takeException(), isNull);
   });
 

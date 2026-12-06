@@ -89,7 +89,10 @@ class ReportQueue extends AsyncNotifier<List<PendingReport>> {
   ///
   /// Un seul passage à la fois, et un seul envoi par signalement : c'est la
   /// première protection contre les doublons.
-  Future<void> flush() async {
+  ///
+  /// `force` ignore l'attente progressive : c'est ce qu'attend un agent qui
+  /// touche « Envoyer » parce qu'il vient de retrouver du réseau.
+  Future<void> flush({bool force = false}) async {
     if (_flushing) return;
 
     final user = ref.read(ascSessionProvider).user;
@@ -106,8 +109,7 @@ class ReportQueue extends AsyncNotifier<List<PendingReport>> {
       for (final item in waiting) {
         // Chaque signalement ne part que sous le compte qui l'a saisi.
         if (item.ownerId != user.id) continue;
-        if (now.difference(item.createdAt) < item.backoff &&
-            item.attempts > 0) {
+        if (!force && item.attempts > 0) {
           final last = item.syncedAt ?? item.createdAt;
           if (now.difference(last) < item.backoff) continue;
         }
@@ -177,7 +179,7 @@ class ReportQueue extends AsyncNotifier<List<PendingReport>> {
         else
           item,
     ]);
-    await flush();
+    await flush(force: true);
   }
 
   /// Abandonne un signalement que le serveur refuse définitivement.

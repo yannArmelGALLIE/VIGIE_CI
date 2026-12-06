@@ -201,6 +201,45 @@ void main() {
     expect(container.read(pendingCountProvider), 1);
   });
 
+  test('un 503 garde le signalement et le renvoie plus tard', () async {
+    final container = makeContainer();
+    final queue = await openQueue(container);
+    await queue.enqueue(
+      payload: _payload,
+      ownerId: _agent.id,
+      ownerUsername: _agent.username,
+    );
+    // Le service est momentanément indisponible : rien n'a été inséré.
+    repository.failure = DioException.badResponse(
+      statusCode: 503,
+      requestOptions: RequestOptions(path: 'reports'),
+      response: Response<dynamic>(
+        requestOptions: RequestOptions(path: 'reports'),
+        statusCode: 503,
+        data: const {
+          'error': {'code': 'SERVICE_UNAVAILABLE', 'message': 'Indisponible.'},
+        },
+      ),
+    );
+
+    await queue.flush();
+    expect(
+      container.read(reportQueueProvider).value!.single.status,
+      PendingStatus.pending,
+      reason: 'un 503 n\'est pas un refus de fond',
+    );
+
+    // Le service revient, l'agent touche « Envoyer » : le même signalement
+    // part, une seule fois.
+    repository.failure = null;
+    await queue.flush(force: true);
+
+    final items = container.read(reportQueueProvider).value!;
+    expect(items.single.status, PendingStatus.synced);
+    expect(repository.keys.length, 2, reason: 'un essai raté, un réussi');
+    expect(repository.keys.toSet().length, 1, reason: 'même clé, pas de doublon');
+  });
+
   test('un refus du serveur demande une intervention', () async {
     final container = makeContainer();
     final queue = await openQueue(container);

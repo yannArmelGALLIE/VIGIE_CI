@@ -42,10 +42,17 @@ class LocalStore {
   }
 
   Future<void> writeList(String name, List<Map<String, dynamic>> items) async {
-    final file = await _file(name);
-    final temporary = File('${file.path}.tmp');
-    await temporary.writeAsString(jsonEncode(items), flush: true);
-    await temporary.rename(file.path);
+    // Sur le web il n'y a pas de dossier de documents : l'écriture échoue,
+    // et c'est sans gravité — la file vit alors le temps de la session.
+    // Mieux vaut cela qu'une exception qui casserait l'écran d'envoi.
+    try {
+      final file = await _file(name);
+      final temporary = File('${file.path}.tmp');
+      await temporary.writeAsString(jsonEncode(items), flush: true);
+      await temporary.rename(file.path);
+    } on Object {
+      return;
+    }
   }
 
   Future<Map<String, dynamic>?> readObject(String name) async {
@@ -60,14 +67,18 @@ class LocalStore {
   }
 
   Future<void> writeObject(String name, Map<String, dynamic>? value) async {
-    final file = await _file(name);
-    if (value == null) {
-      if (file.existsSync()) await file.delete();
+    try {
+      final file = await _file(name);
+      if (value == null) {
+        if (file.existsSync()) await file.delete();
+        return;
+      }
+      final temporary = File('${file.path}.tmp');
+      await temporary.writeAsString(jsonEncode(value), flush: true);
+      await temporary.rename(file.path);
+    } on Object {
       return;
     }
-    final temporary = File('${file.path}.tmp');
-    await temporary.writeAsString(jsonEncode(value), flush: true);
-    await temporary.rename(file.path);
   }
 }
 

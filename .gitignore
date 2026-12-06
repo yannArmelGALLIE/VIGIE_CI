@@ -20,3 +20,11 @@ coverage/
 **/ios/Pods/
 **/macos/Pods/
 *.iml
+
+# Configuration locale des éditeurs
+.idea/
+**/.idea/
+.vscode/
+
+# Captures produites par un test de rendu en échec
+**/test/failures/

@@ -16,6 +16,7 @@ import '../application/asc_session.dart';
 import '../application/asc_zone.dart';
 import '../data/asc_models.dart';
 import 'widgets/asc_activity_card.dart';
+import '../../prevention/application/zone_messages.dart';
 import 'widgets/asc_chrome.dart';
 import 'widgets/pending_banner.dart';
 
@@ -31,16 +32,15 @@ class AscHomeScreen extends ConsumerWidget {
     if (user == null) return const SizedBox.shrink();
 
     final reports = ref.watch(ascReportsProvider);
-    final messages = ref.watch(ascZoneMessagesProvider);
+    final messages = ref.watch(zoneMessagesProvider);
     final localities = ref.watch(localitiesProvider).value;
     final zone = localities
         ?.where((item) => item.id == user.localityId)
         .map((item) => item.name)
         .firstOrNull;
-    // La cloche n'invente pas d'alerte : elle s'allume quand le service
-    // publie un message prioritaire pour la zone.
-    final urgent =
-        messages.value?.any((message) => message.isPriority) ?? false;
+    // La cloche n'invente rien : elle s'allume quand le service a publié un
+    // message que l'agent n'a pas encore ouvert.
+    final unread = ref.watch(unreadCountProvider);
 
     return Scaffold(
       backgroundColor: VigieColors.surface,
@@ -49,7 +49,7 @@ class AscHomeScreen extends ConsumerWidget {
         child: Column(
           children: [
             _Header(
-              urgent: urgent,
+              unread: unread,
               onAlerts: () => AppRoutes.goAscPrevention(context),
               onProfile: () => AppRoutes.goAscProfile(context),
             ),
@@ -57,7 +57,7 @@ class AscHomeScreen extends ConsumerWidget {
               child: RefreshIndicator(
                 onRefresh: () async {
                   ref.invalidate(ascReportsProvider);
-                  ref.invalidate(ascZoneMessagesProvider);
+                  ref.invalidate(zoneMessagesProvider);
                 },
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
@@ -140,12 +140,13 @@ class AscHomeScreen extends ConsumerWidget {
 /// A. En-tête : repère de marque, alertes et profil.
 class _Header extends StatelessWidget {
   const _Header({
-    required this.urgent,
+    required this.unread,
     required this.onAlerts,
     required this.onProfile,
   });
 
-  final bool urgent;
+  /// Messages publiés que l'agent n'a pas encore ouverts.
+  final int unread;
   final VoidCallback onAlerts;
   final VoidCallback onProfile;
 
@@ -160,8 +161,8 @@ class _Header extends StatelessWidget {
         const Spacer(),
         Semantics(
           button: true,
-          label: urgent
-              ? 'Alertes, message prioritaire à lire'
+          label: unread > 0
+              ? 'Alertes, $unread message à lire'
               : 'Alertes de la zone',
           child: GestureDetector(
             onTap: onAlerts,
@@ -184,7 +185,7 @@ class _Header extends StatelessWidget {
                     color: VigieColors.inkSoft,
                   ),
                 ),
-                if (urgent)
+                if (unread > 0)
                   Positioned(
                     top: 2,
                     right: 2,
@@ -848,7 +849,7 @@ class _ZoneMessages extends ConsumerWidget {
           icon: LucideIcons.wifiOff,
           message: 'Messages indisponibles',
           detail: 'Vérifiez la connexion.',
-          onRetry: () => ref.invalidate(ascZoneMessagesProvider),
+          onRetry: () => ref.invalidate(zoneMessagesProvider),
         ),
       );
     }
