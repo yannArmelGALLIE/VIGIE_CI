@@ -104,7 +104,6 @@ void main() {
     for (final route in [
       AppRoutes.ascHome,
       AppRoutes.ascReports,
-      AppRoutes.ascMap,
       AppRoutes.ascProfile,
     ]) {
       router.go(route);

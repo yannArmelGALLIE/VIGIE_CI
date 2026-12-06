@@ -7,7 +7,6 @@ import '../../features/citizen/presentation/citizen_home_screen.dart';
 import '../../features/citizen/presentation/locality_selection_screen.dart';
 import '../../features/citizen/presentation/settings_screen.dart';
 import '../../features/citizen/presentation/welcome_screen.dart';
-import '../../features/map/presentation/citizen_map_screen.dart';
 import '../../features/prevention/presentation/prevention_feed_screen.dart';
 import '../../features/reports/data/report_models.dart';
 import '../../features/reports/presentation/report_form_screen.dart';
@@ -48,7 +47,6 @@ abstract final class AppRoutes {
   static const ascSaved = '/asc/report/saved';
   static const ascReports = '/asc/reports';
   static const ascReportDetail = '/asc/reports/:id';
-  static const ascMap = '/asc/map';
   static const ascPrevention = '/asc/prevention';
   static const ascProfile = '/asc/profile';
   static const ascSettings = '/asc/settings';
@@ -85,8 +83,6 @@ abstract final class AppRoutes {
   static void goAscReports(BuildContext context) => context.go(ascReports);
   static void goAscReportDetail(BuildContext context, String id) =>
       context.go('/asc/reports/$id');
-  static void goAscMap(BuildContext context) => context.go(ascMap);
-
   /// Les règles s'ouvrent au-dessus de l'écran agent, sans quitter son
   /// espace.
   static void goAscRules(BuildContext context) => context.push(ascRules);
@@ -97,7 +93,6 @@ abstract final class AppRoutes {
   static void goAscTab(BuildContext context, AscTab tab) => switch (tab) {
     AscTab.home => goAscHome(context),
     AscTab.reports => goAscReports(context),
-    AscTab.map => goAscMap(context),
     AscTab.profile => goAscProfile(context),
   };
 
@@ -206,10 +201,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               ? const AscReportsScreen()
               : AscReportDetailScreen(id: id);
         },
-      ),
-      GoRoute(
-        path: AppRoutes.ascMap,
-        builder: (context, state) => const CitizenMapScreen(professional: true),
       ),
       GoRoute(
         path: AppRoutes.ascPrevention,

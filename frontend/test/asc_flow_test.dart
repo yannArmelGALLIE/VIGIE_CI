@@ -195,10 +195,9 @@ void main() {
     await tester.tap(find.text('Se connecter'));
     await settle(tester, frames: 50);
 
-    // La carte s'ouvre depuis l'espace agent…
-    await tester.tap(find.text('Carte\nsanitaire'));
+    // La prévention s'ouvre depuis l'espace agent…
+    await tester.tap(find.text('Conseils\nprévention'));
     await settle(tester, frames: 30);
-    expect(find.text('Rechercher une ville'), findsOneWidget);
     // …et son retour ramène chez l'agent, pas chez le citoyen.
     await tester.tap(find.bySemanticsLabel('Retour à l\'accueil'));
     await settle(tester, frames: 30);

@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/design/tokens.dart';
 
 /// Onglets de l'espace agent.
-enum AscTab { home, reports, map, profile }
+enum AscTab { home, reports, profile }
 
 /// Barre de navigation de l'espace agent : même facture que celle du
 /// citoyen, avec les quatre entrées prévues pour le terrain.
@@ -17,7 +17,6 @@ class AscNav extends StatelessWidget {
   static const _items = <AscTab, (IconData, String)>{
     AscTab.home: (LucideIcons.house, 'Accueil'),
     AscTab.reports: (LucideIcons.clipboardList, 'Signalements'),
-    AscTab.map: (LucideIcons.map, 'Carte'),
     AscTab.profile: (LucideIcons.user, 'Profil'),
   };
 

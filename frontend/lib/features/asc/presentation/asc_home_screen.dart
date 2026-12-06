@@ -91,14 +91,6 @@ class AscHomeScreen extends ConsumerWidget {
                         const SizedBox(width: 10),
                         Expanded(
                           child: _Action(
-                            image: 'assets/images/asc_carte.jpg',
-                            label: 'Carte\nsanitaire',
-                            onTap: () => AppRoutes.goAscMap(context),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _Action(
                             image: 'assets/images/asc_prevention.jpg',
                             label: 'Conseils\nprévention',
                             onTap: () => AppRoutes.goAscPrevention(context),
@@ -316,34 +308,18 @@ class _ZoneVigilance extends ConsumerWidget {
     final health = ref.watch(ascZoneHealthProvider);
     final zone = health.value;
 
-    if (health.isLoading) {
-      return const AscCard(
-        child: AscStatus(
-          icon: LucideIcons.refreshCw,
-          message: 'Chargement de la vigilance de la zone…',
-        ),
-      );
-    }
-    if (health.hasError || zone == null || !zone.hasHealthData) {
-      return const AscCard(
-        child: AscStatus(
-          icon: LucideIcons.info,
-          message: 'Aucune information sanitaire disponible',
-          detail: 'Le service ne publie pas de niveau pour votre zone.',
-        ),
-      );
-    }
-
-    final color = MapVigilance.color(zone.vigilanceLevel);
-    final updated = zone.updatedAt?.toLocal();
+    // La carte garde toujours la même forme, cœur compris : quand le
+    // service ne publie rien, elle le dit à la place du niveau plutôt que
+    // de disparaître.
+    final vide = health.hasError || zone == null || !zone.hasHealthData;
+    final color = vide
+        ? VigieColors.slateMuted
+        : MapVigilance.color(zone.vigilanceLevel);
+    final updated = zone?.updatedAt?.toLocal();
 
     return Semantics(
-      button: true,
-      label: 'Vigilance de la zone, ouvrir la carte sanitaire',
-      child: GestureDetector(
-        onTap: () => AppRoutes.goAscMap(context),
-        behavior: HitTestBehavior.opaque,
-        child: AscCard(
+      label: 'Vigilance de la zone',
+      child: AscCard(
           padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
           child: Row(
             children: [
@@ -365,7 +341,11 @@ class _ZoneVigilance extends ConsumerWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      MapVigilance.label(zone),
+                      health.isLoading
+                          ? 'Chargement…'
+                          : vide
+                          ? 'Pas d\'information'
+                          : MapVigilance.label(zone),
                       style: vigieText(
                         family: VigieFonts.app,
                         size: 20,
@@ -376,7 +356,10 @@ class _ZoneVigilance extends ConsumerWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      updated == null
+                      vide
+                          ? 'Le service ne publie pas encore de niveau pour '
+                                'votre zone.'
+                          : updated == null
                           ? zone.name
                           : '${zone.name} · mis à jour le ${updated.day}/'
                                 '${updated.month}/${updated.year}',
@@ -390,14 +373,8 @@ class _ZoneVigilance extends ConsumerWidget {
                   ],
                 ),
               ),
-              const Icon(
-                LucideIcons.chevronRight,
-                size: 18,
-                color: VigieColors.slateAlt,
-              ),
             ],
           ),
-        ),
       ),
     );
   }
